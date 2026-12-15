@@ -2,6 +2,12 @@
 
 Historis pengerjaan **Temporary Payment Link Generator** secara berurutan dari Modul 1 hingga Modul 4 dan audit verifikasi akhir.
 
+## [1.4.0] — Opsi Durasi Pembayaran Fleksibel & Penghapusan Fitur Extend
+
+- Menambahkan pilihan **Durasi Pembayaran** di Admin Generator (`15 Menit`, `30 Menit`, `1 Jam`, `3 Jam`, `6 Jam`, `12 Jam`, `24 Jam`, atau `Custom` 1–10.080 menit / 7 hari) dengan validasi Zod di `createPaymentLinkSchema` dan perhitungan `expires_at` tetap sepenuhnya berbasis waktu server (`computeExpiryFromNow`).
+- Meningkatkan tampilan hitung mundur (`formatCountdown`) agar otomatis menampilkan format `HH:MM:SS` untuk durasi ≥ 1 jam dan `MM:SS` untuk durasi < 1 jam.
+- Menghapus fitur perpanjangan durasi (`EXTEND`) secara menyeluruh: endpoint `POST /api/admin/payment-links/[id]/extend`, guard `canExtendFromStatus`, serta tombol & handler di `QueuePanel`.
+
 ## [1.3.0] — Hardening Lapisan A+B+C, Copy Humanizer, Kontak Pembeli & Hapus Riwayat
 
 - **Hardening Lapisan A + B + C (Zero Config):** Menambahkan `src/app/robots.ts`, header global `X-Robots-Tag` & `<meta name="robots">` (`noindex, nofollow, noarchive`), Edge probe/bot guard (`src/lib/bot-guard.ts` + `src/middleware.ts`), serta header `CSP`, `Referrer-Policy: no-referrer`, `COOP/CORP: same-origin`, `HSTS`, dan `productionBrowserSourceMaps: false` di `next.config.ts`.

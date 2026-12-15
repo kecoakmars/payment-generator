@@ -15,13 +15,11 @@ Didefinisikan di `src/db/schema.ts` dan di-bootstrap otomatis via `scripts/db-bo
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDING : Admin Generate Link (expires_at = serverNow + 15m)
+    [*] --> PENDING : Admin Generate Link (expires_at = serverNow + durasi pilihan)
     PENDING --> EXPIRED : serverNow > expires_at (Evaluasi Server)
-    EXPIRED --> PENDING : Admin EXTEND (+15m)
-    PENDING --> PENDING : Admin EXTEND (+15m)
     PENDING --> VERIFYING : Customer Upload Proof (Timer Berhenti Permanen)
     VERIFYING --> APPROVED : Admin APPROVE (Server Unlock delivery_content)
-    VERIFYING --> REJECTED : Admin REJECT (+ wajib admin_note)
+    VERIFYING --> REJECTED : Admin REJECT
     REJECTED --> VERIFYING : Re-upload (hanya jika allow_reupload=true & serverNow <= expires_at)
 ```
 

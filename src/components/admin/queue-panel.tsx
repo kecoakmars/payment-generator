@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
-  Clock,
   Download,
   ExternalLink,
   ImageIcon,
@@ -156,30 +155,6 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
         allowReupload
           ? "Pembayaran ditolak (REJECTED). Pelanggan diberi jendela +15 menit untuk unggah ulang."
           : "Pembayaran ditolak (REJECTED)."
-      );
-      await loadQueue(filter);
-    } catch {
-      setError("Gagal terhubung ke server.");
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  async function handleExtend(linkId: string) {
-    setActionBusy(true);
-    setError(null);
-    setActionNotice(null);
-    try {
-      const res = await fetch(`/api/admin/payment-links/${linkId}/extend`, {
-        method: "POST",
-      });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        setError(data.error || "Gagal memperpanjang masa berlaku tautan.");
-        return;
-      }
-      setActionNotice(
-        "Masa berlaku tautan diperpanjang +15 menit dan dikembalikan ke PENDING."
       );
       await loadQueue(filter);
     } catch {
@@ -661,23 +636,6 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
                       </button>
                     </div>
                   </div>
-                )}
-
-                {(selectedLink.status === "PENDING" ||
-                  selectedLink.status === "EXPIRED") && (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-full"
-                    disabled={actionBusy}
-                    onClick={() => void handleExtend(selectedLink.id)}
-                  >
-                    <Clock size={15} />
-                    <span>
-                      {actionBusy
-                        ? "Memperpanjang..."
-                        : "EXTEND (+15 Menit & Reset ke PENDING)"}
-                    </span>
-                  </button>
                 )}
 
                 {canDeleteFromStatus(selectedLink.status) && (

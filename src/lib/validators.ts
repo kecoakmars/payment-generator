@@ -84,6 +84,13 @@ export const createPaymentLinkSchema = z.object({
     .int("Harga harus bilangan bulat (Rupiah).")
     .positive("Harga wajib diisi dan lebih dari 0.")
     .max(1_000_000_000, "Harga melebihi batas maksimal."),
+  durationMinutes: z.coerce
+    .number()
+    .int("Durasi pembayaran harus bilangan bulat (menit).")
+    .min(1, "Durasi pembayaran minimal 1 menit.")
+    .max(10080, "Durasi pembayaran maksimal 7 hari (10.080 menit).")
+    .optional()
+    .default(15),
   tnc: z
     .string()
     .trim()

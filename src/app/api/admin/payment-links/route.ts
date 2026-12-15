@@ -199,6 +199,7 @@ export async function POST(request: Request) {
         productType: String(formData.get("productType") ?? ""),
         description: String(formData.get("description") ?? ""),
         price: formData.get("price"),
+        durationMinutes: formData.get("durationMinutes") ?? undefined,
         tnc: String(formData.get("tnc") ?? ""),
         deliveryContent: String(formData.get("deliveryContent") ?? ""),
         allowedMethodIds: parsedAllowed,
@@ -303,7 +304,7 @@ export async function POST(request: Request) {
 
     const validMasterIds = liveSelectedMasterMethods.map((m) => m.id);
     const serverNow = new Date();
-    const expiresAt = computeExpiryFromNow(serverNow);
+    const expiresAt = computeExpiryFromNow(serverNow, data.durationMinutes);
     // Security Invariant #6: Cryptographically random anti-enumeration token
     const token = nanoid(21);
 

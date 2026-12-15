@@ -16,8 +16,12 @@ import {
 import { CopyButton } from "@/components/copy-button";
 import {
   formatDateTimeId,
+  formatDurationLabel,
   formatFileSize,
   formatIdr,
+  MAX_PAYMENT_DURATION_MINUTES,
+  MIN_PAYMENT_DURATION_MINUTES,
+  PAYMENT_DURATION_PRESETS,
 } from "@/lib/format";
 import {
   DELIVERY_FILE_ACCEPT_ATTR,
@@ -43,6 +47,7 @@ interface GeneratedLinkResult {
   price: number;
   status: string;
   expiresAt: string;
+  durationLabel: string;
 }
 
 export function GeneratorPanel({
@@ -58,6 +63,8 @@ export function GeneratorPanel({
   const [productType, setProductType] = useState("Produk Digital");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
+  const [durationPreset, setDurationPreset] = useState<string>("15");
+  const [customDurationMinutes, setCustomDurationMinutes] = useState("45");
   const [tnc, setTnc] = useState(
     "Pembayaran bersifat final setelah konten digital berhasil dibuka. Pastikan nominal transfer sesuai."
   );
@@ -191,6 +198,17 @@ export function GeneratorPanel({
     setDeliveryFile(file);
   }
 
+  const resolvedDurationMinutes =
+    durationPreset === "custom"
+      ? Number(customDurationMinutes)
+      : Number(durationPreset);
+
+  const activeDurationLabel = Number.isInteger(resolvedDurationMinutes) &&
+    resolvedDurationMinutes >= MIN_PAYMENT_DURATION_MINUTES &&
+    resolvedDurationMinutes <= MAX_PAYMENT_DURATION_MINUTES
+    ? formatDurationLabel(resolvedDurationMinutes)
+    : "Custom";
+
   async function handleGenerateLink(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
@@ -198,6 +216,17 @@ export function GeneratorPanel({
 
     if (!Number.isInteger(Number(price)) || Number(price) <= 0) {
       setError("Harga (IDR) wajib diisi dengan angka bulat lebih dari 0.");
+      return;
+    }
+
+    if (
+      !Number.isInteger(resolvedDurationMinutes) ||
+      resolvedDurationMinutes < MIN_PAYMENT_DURATION_MINUTES ||
+      resolvedDurationMinutes > MAX_PAYMENT_DURATION_MINUTES
+    ) {
+      setError(
+        `Durasi pembayaran harus antara ${MIN_PAYMENT_DURATION_MINUTES} menit hingga ${MAX_PAYMENT_DURATION_MINUTES} menit (7 hari).`
+      );
       return;
     }
 
@@ -230,6 +259,7 @@ export function GeneratorPanel({
         fd.append("productType", productType);
         fd.append("description", description);
         fd.append("price", String(Number(price)));
+        fd.append("durationMinutes", String(resolvedDurationMinutes));
         fd.append("tnc", tnc);
         fd.append("deliveryContent", effectiveText);
         fd.append("allowedMethodIds", JSON.stringify(selectedIds));
@@ -248,6 +278,7 @@ export function GeneratorPanel({
             productType,
             description,
             price: Number(price),
+            durationMinutes: resolvedDurationMinutes,
             tnc,
             deliveryContent: effectiveText,
             allowedMethodIds: selectedIds,
@@ -277,6 +308,7 @@ export function GeneratorPanel({
       setGenerated({
         ...data.link,
         path: data.path,
+        durationLabel: formatDurationLabel(resolvedDurationMinutes),
       });
 
       setProductName("");
@@ -323,7 +355,9 @@ export function GeneratorPanel({
                 </p>
               </div>
             </div>
-            <span className="badge badge--PENDING">PENDING · 15m</span>
+            <span className="badge badge--PENDING">
+              PENDING · {generated.durationLabel}
+            </span>
           </div>
 
           <div className="detail-box row-between row-wrap">
@@ -402,29 +436,74 @@ export function GeneratorPanel({
               </div>
             </div>
 
-            <div className="field">
-              <label htmlFor="gen-price" className="field-label">
-                <span>Harga (IDR) *</span>
-                {Number(price) > 0 ? (
-                  <span className="field-hint mono">
-                    {formatIdr(Number(price))}
-                  </span>
-                ) : (
-                  <span className="field-hint">Wajib diisi</span>
-                )}
-              </label>
-              <input
-                id="gen-price"
-                type="number"
-                min={1}
-                step={1}
-                className="input mono"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="150000"
-                required
-              />
+            <div className="grid-2">
+              <div className="field">
+                <label htmlFor="gen-price" className="field-label">
+                  <span>Harga (IDR) *</span>
+                  {Number(price) > 0 ? (
+                    <span className="field-hint mono">
+                      {formatIdr(Number(price))}
+                    </span>
+                  ) : (
+                    <span className="field-hint">Wajib diisi</span>
+                  )}
+                </label>
+                <input
+                  id="gen-price"
+                  type="number"
+                  min={1}
+                  step={1}
+                  className="input mono"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="150000"
+                  required
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="gen-duration" className="field-label">
+                  <span>Durasi Pembayaran</span>
+                  <span className="field-hint">{activeDurationLabel}</span>
+                </label>
+                <select
+                  id="gen-duration"
+                  className="select"
+                  value={durationPreset}
+                  onChange={(e) => setDurationPreset(e.target.value)}
+                >
+                  {PAYMENT_DURATION_PRESETS.map((opt) => (
+                    <option key={opt.minutes} value={String(opt.minutes)}>
+                      {opt.label}
+                    </option>
+                  ))}
+                  <option value="custom">Custom (Menit)...</option>
+                </select>
+              </div>
             </div>
+
+            {durationPreset === "custom" && (
+              <div className="field">
+                <label htmlFor="gen-custom-duration" className="field-label">
+                  <span>Durasi Custom (Menit)</span>
+                  <span className="field-hint">
+                    1 – {MAX_PAYMENT_DURATION_MINUTES.toLocaleString("id-ID")}{" "}
+                    menit (maks. 7 hari)
+                  </span>
+                </label>
+                <input
+                  id="gen-custom-duration"
+                  type="number"
+                  min={MIN_PAYMENT_DURATION_MINUTES}
+                  max={MAX_PAYMENT_DURATION_MINUTES}
+                  step={1}
+                  className="input mono"
+                  value={customDurationMinutes}
+                  onChange={(e) => setCustomDurationMinutes(e.target.value)}
+                  placeholder="45"
+                />
+              </div>
+            )}
 
             <div className="field">
               <label htmlFor="gen-description" className="field-label">
@@ -822,7 +901,7 @@ export function GeneratorPanel({
               <span>
                 {submitting
                   ? "Membuat Tautan..."
-                  : "Generate Temporary Payment Link (+15m)"}
+                  : `Generate Payment Link (${activeDurationLabel})`}
               </span>
             </button>
           </div>

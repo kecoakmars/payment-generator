@@ -5,10 +5,10 @@ Aplikasi **Temporary Payment Link Generator** siap produksi untuk **Vercel**, di
 ## Fitur Utama
 
 - **Admin Workspace (`/admin`)**:
-  - **Generator Tautan Sementara**: Buat tautan `/pay/[token]` acak (`nanoid(21)`) dengan masa berlaku 15 menit berbasis waktu server, disertai aturan wajib minimal 1 metode `ACTIVE`.
+  - **Generator Tautan Sementara**: Buat tautan `/pay/[token]` acak (`nanoid(21)`) dengan pilihan durasi pembayaran fleksibel (preset 15 menit–24 jam atau custom hingga 7 hari berbasis waktu server), disertai aturan wajib minimal 1 metode `ACTIVE`.
   - **Kontrol Pembayaran Inline & Live Maintenance**: Aktif/nonaktifkan mode maintenance pada metode master (`QRIS`, `BANK`, `EWALLET`) secara langsung — perubahan otomatis terkunci di halaman pelanggan `PENDING` beserta penghapusan kredensial dari payload.
   - **Metode Manual Sekali Pakai**: Tambahkan rekening/e-wallet khusus untuk satu order tanpa menyimpannya ke master.
-  - **Antrean Verifikasi**: Filter status (`PENDING`, `VERIFYING`, `APPROVED`, `REJECTED`, `EXPIRED`), pratinjau bukti transfer via **Signed URL on-demand berumur pendek**, serta keputusan `APPROVE`, `REJECT` (+ catatan wajib & opsi unggah ulang +15 menit), dan `EXTEND (+15m)`.
+  - **Antrean Verifikasi**: Filter status (`PENDING`, `VERIFYING`, `APPROVED`, `REJECTED`, `EXPIRED`), pratinjau bukti transfer via **Signed URL on-demand berumur pendek**, keputusan `APPROVE` / `REJECT`, serta hapus riwayat pesanan berhasil/gagal.
   - **Identitas Toko & 5 Tema Global**: Ubah nama toko, tagline, kontak bantuan, serta pilih 1 dari 5 tema (`Swiss Ledger`, `Atelier Editorial`, `Nordic Slate`, `Studio Organic`, `Mono Print`) dengan pratinjau instan dan dukungan **Day & Dark mode** untuk Admin maupun Pelanggan.
 - **Customer Checkout (`/pay/[token]`)**:
   - Hitung mundur tersinkronisasi ke waktu server (`serverTime`), auto-polling status & perubahan maintenance, salin nominal/rekening 1 klik, serta unggah bukti transfer bervalidasi **magic bytes** (JPG/PNG/WebP, maks 3 MB).

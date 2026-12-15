@@ -9,15 +9,20 @@ import { validateImageBuffer, MAX_UPLOAD_BYTES } from "@/lib/upload-validation";
 import {
   canApproveFromStatus,
   canDeleteFromStatus,
-  canExtendFromStatus,
   canRejectFromStatus,
   canUploadProofForLink,
 } from "@/lib/state-machine";
 import {
+  createPaymentLinkSchema,
   hasAtLeastOneActiveMethod,
   isValidBuyerContact,
   proofUploadFieldsSchema,
 } from "@/lib/validators";
+import {
+  computeExpiryFromNow,
+  formatCountdown,
+  formatDurationLabel,
+} from "@/lib/format";
 import { hashAdminPassword, verifyScryptHash } from "@/lib/auth";
 import {
   signAdminSessionToken,
@@ -316,18 +321,46 @@ describe("Invariant #2 & State Machine Rules", () => {
     ).toBe(false);
   });
 
-  it("enforces admin state transitions for APPROVE, REJECT, and EXTEND", () => {
+  it("enforces admin state transitions for APPROVE and REJECT", () => {
     expect(canApproveFromStatus("VERIFYING")).toBe(true);
     expect(canApproveFromStatus("PENDING")).toBe(false);
     expect(canApproveFromStatus("EXPIRED")).toBe(false);
 
     expect(canRejectFromStatus("VERIFYING")).toBe(true);
     expect(canRejectFromStatus("APPROVED")).toBe(false);
+  });
 
-    expect(canExtendFromStatus("PENDING")).toBe(true);
-    expect(canExtendFromStatus("EXPIRED")).toBe(true);
-    expect(canExtendFromStatus("VERIFYING")).toBe(false);
-    expect(canExtendFromStatus("APPROVED")).toBe(false);
+  it("computes custom payment durations accurately and formats HH:MM:SS / MM:SS countdowns", () => {
+    const base = new Date("2026-12-15T10:00:00.000Z");
+    expect(computeExpiryFromNow(base, 60).toISOString()).toBe(
+      "2026-12-15T11:00:00.000Z"
+    );
+    expect(computeExpiryFromNow(base, 1440).toISOString()).toBe(
+      "2026-12-16T10:00:00.000Z"
+    );
+
+    expect(formatCountdown(14 * 60 * 1000 + 5 * 1000)).toBe("14:05");
+    expect(formatCountdown(2 * 3600 * 1000 + 5 * 60 * 1000 + 9 * 1000)).toBe(
+      "02:05:09"
+    );
+    expect(formatDurationLabel(15)).toBe("15 Menit");
+    expect(formatDurationLabel(60)).toBe("1 Jam");
+    expect(formatDurationLabel(1440)).toBe("24 Jam");
+
+    expect(
+      createPaymentLinkSchema.safeParse({ price: 50000, durationMinutes: 180 })
+        .success
+    ).toBe(true);
+    expect(
+      createPaymentLinkSchema.safeParse({ price: 50000, durationMinutes: 0 })
+        .success
+    ).toBe(false);
+    expect(
+      createPaymentLinkSchema.safeParse({
+        price: 50000,
+        durationMinutes: 99999,
+      }).success
+    ).toBe(false);
   });
 });
 

@@ -25,10 +25,6 @@ export function canRejectFromStatus(status: PaymentLinkStatus): boolean {
   return status === "VERIFYING";
 }
 
-export function canExtendFromStatus(status: PaymentLinkStatus): boolean {
-  return status === "PENDING" || status === "EXPIRED";
-}
-
 export function canDeleteFromStatus(status: PaymentLinkStatus): boolean {
   return (
     status === "APPROVED" || status === "REJECTED" || status === "EXPIRED"
