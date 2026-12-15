@@ -38,6 +38,10 @@ import {
   sanitizeDeliveryFileName,
   validateDeliveryFileBuffer,
 } from "@/lib/delivery-validation";
+import {
+  isBlockedBotUserAgent,
+  isBlockedProbePath,
+} from "@/lib/bot-guard";
 import type {
   PaymentLinkRecord,
   PaymentLinkStatus,
@@ -605,6 +609,70 @@ describe("Buyer Contact & History Deletion Rules", () => {
     expect(canDeleteFromStatus("VERIFYING")).toBe(false);
   });
 });
+
+describe("Layer A+B+C — Edge Anti-Crawling, Anti-Scraping & Probe Guard", () => {
+  it("blocks vulnerability scanner probes and secret file paths", () => {
+    expect(isBlockedProbePath("/.env")).toBe(true);
+    expect(isBlockedProbePath("/.env.local")).toBe(true);
+    expect(isBlockedProbePath("/.git/config")).toBe(true);
+    expect(isBlockedProbePath("/wp-login.php")).toBe(true);
+    expect(isBlockedProbePath("/wp-admin/install.php")).toBe(true);
+    expect(isBlockedProbePath("/phpmyadmin")).toBe(true);
+    expect(isBlockedProbePath("/backup.sql")).toBe(true);
+    expect(isBlockedProbePath("/pay/../../etc/passwd")).toBe(true);
+
+    // Genuine app routes and ACME challenges must remain allowed
+    expect(isBlockedProbePath("/")).toBe(false);
+    expect(isBlockedProbePath("/pay/V1StGXR8_Z5jdHi6B-myT")).toBe(false);
+    expect(isBlockedProbePath("/admin")).toBe(false);
+    expect(isBlockedProbePath("/legal/privacy")).toBe(false);
+    expect(isBlockedProbePath("/.well-known/acme-challenge/token123")).toBe(
+      false
+    );
+  });
+
+  it("blocks automated scrapers, AI crawlers, headless bots, and empty User-Agents", () => {
+    expect(isBlockedBotUserAgent("")).toBe(true);
+    expect(isBlockedBotUserAgent(null)).toBe(true);
+    expect(isBlockedBotUserAgent("curl/8.5.0")).toBe(true);
+    expect(isBlockedBotUserAgent("python-requests/2.32.3")).toBe(true);
+    expect(isBlockedBotUserAgent("Scrapy/2.11.2")).toBe(true);
+    expect(isBlockedBotUserAgent("Go-http-client/2.0")).toBe(true);
+    expect(isBlockedBotUserAgent("Mozilla/5.0 (compatible; GPTBot/1.0)")).toBe(
+      true
+    );
+    expect(isBlockedBotUserAgent("Mozilla/5.0 (compatible; AhrefsBot/7.0)")).toBe(
+      true
+    );
+    expect(
+      isBlockedBotUserAgent(
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/129.0.0.0 Safari/537.36"
+      )
+    ).toBe(true);
+    expect(isBlockedBotUserAgent("sqlmap/1.8")).toBe(true);
+    expect(isBlockedBotUserAgent("HTTrack 3.0x")).toBe(true);
+  });
+
+  it("allows genuine desktop, mobile, and WhatsApp/Instagram/Telegram in-app browsers", () => {
+    const genuineUserAgents = [
+      // Chrome Desktop
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      // Safari iOS
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+      // Chrome Android
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.39 Mobile Safari/537.36",
+      // Instagram In-App Browser (Android/iOS)
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22A3354 Instagram 352.0.0.23.96",
+      // Firefox Desktop
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:132.0) Gecko/20100101 Firefox/132.0",
+    ];
+
+    for (const ua of genuineUserAgents) {
+      expect(isBlockedBotUserAgent(ua)).toBe(false);
+    }
+  });
+});
+
 
 
 

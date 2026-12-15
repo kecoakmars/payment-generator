@@ -36,6 +36,11 @@ stateDiagram-v2
 | 5 | **Auth Defense-in-Depth** | Lapis 1: Edge `src/middleware.ts` memverifikasi signed HTTP-only JWT cookie (`jose`) untuk `/admin/*` & `/api/admin/*`. Lapis 2: `requireAdmin()` / `requireAdminApi()` dipanggil ulang di setiap Server Component admin dan seluruh Route Handler `/api/admin/*`. Login juga dilindungi rate limiter. |
 | 6 | **Anti-Enumeration** | Token tautan dibuat dengan `nanoid(21)` (126 bit entropi kriptografis) dan endpoint publik `/pay/[token]`, `/api/pay/[token]/status`, serta `/api/pay/[token]/proof` dilindungi rate limiter (Upstash Redis + fallback lokal). |
 
+### Hardening Tambahan (Lapisan A + B + C — Zero Config)
+- **Anti-Crawling (Lapisan A):** `src/app/robots.ts` (`Disallow: /` untuk seluruh bot termasuk AI crawler & arsip), header global `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex`, dan `<meta name="robots">` global di `src/app/layout.tsx`.
+- **Anti-Scraping & Scanner Blocking di Edge (Lapisan B):** `src/lib/bot-guard.ts` + `src/middleware.ts` memblokir probe path klasik (`.env`, `.git`, `wp-admin`, `.php`, `.sql`, traversal) dengan `404` senyap dan memblokir scraper/scanner/headless bot dengan `403` sebelum menyentuh database — tetap ramah browser HP & in-app browser (WhatsApp/Instagram/Telegram).
+- **Hardening Klien & Isolasi Header (Lapisan C):** `productionBrowserSourceMaps: false`, `poweredByHeader: false`, `Content-Security-Policy` ketat (`frame-ancestors 'none'`, `object-src 'none'`, `connect-src 'self'`), `Referrer-Policy: no-referrer`, `COOP/CORP: same-origin`, dan `HSTS`.
+
 ## 4. Sistem 5 Tema Modular & Cara Kustomisasi
 
 UI dipisahkan total dari logika bisnis melalui **CSS Custom Properties** di `src/styles/`:

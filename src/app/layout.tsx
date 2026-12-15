@@ -74,6 +74,17 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       settings.storeTagline ||
       "Halaman pembayaran resmi untuk menyelesaikan pesanan Anda dengan aman dan cepat.",
+    robots: {
+      index: false,
+      follow: false,
+      nocache: true,
+      googleBot: {
+        index: false,
+        follow: false,
+        noimageindex: true,
+        "max-snippet": 0,
+      },
+    },
   };
 }
 

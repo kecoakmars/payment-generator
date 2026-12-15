@@ -2,6 +2,12 @@
 
 Historis pengerjaan **Temporary Payment Link Generator** secara berurutan dari Modul 1 hingga Modul 4 dan audit verifikasi akhir.
 
+## [1.3.0] — Hardening Lapisan A+B+C, Copy Humanizer, Kontak Pembeli & Hapus Riwayat
+
+- **Hardening Lapisan A + B + C (Zero Config):** Menambahkan `src/app/robots.ts`, header global `X-Robots-Tag` & `<meta name="robots">` (`noindex, nofollow, noarchive`), Edge probe/bot guard (`src/lib/bot-guard.ts` + `src/middleware.ts`), serta header `CSP`, `Referrer-Policy: no-referrer`, `COOP/CORP: same-origin`, `HSTS`, dan `productionBrowserSourceMaps: false` di `next.config.ts`.
+- **Copywriting & Footer Legal:** Menulis ulang teks publik & checkout tanpa membocorkan mekanisme internal, menambahkan footer copyright dinamis + badge `Since 2020 • 100% Terpercaya`, serta halaman aktif `/legal/license`, `/legal/privacy`, dan `/legal/terms`.
+- **Kontak Pembeli & Hapus Riwayat:** Mewajibkan input `No. WhatsApp / Email Pembeli` pada unggah bukti transfer, serta menambahkan hapus riwayat satuan (`DELETE /api/admin/payment-links/[id]`) dan massal (`DELETE /api/admin/payment-links`) khusus status selesai/gagal (`APPROVED`, `REJECTED`, `EXPIRED`) beserta pembersihan otomatis objek Private Storage.
+
 ## [1.2.0] — Opsi Delivery Content Berupa File Privat (+ OIDC Vercel Blob)
 
 - Menambahkan kolom `delivery_file` (JSONB nullable) pada `payment_links` lengkap dengan auto-migrasi idempoten (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) di `scripts/db-bootstrap.mjs`.
