@@ -105,16 +105,17 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+  const defaultProviderByCategory =
+    data.category === "QRIS"
+      ? "QRIS"
+      : data.category === "BANK"
+        ? "Transfer Bank"
+        : "E-Wallet";
+  const resolvedProviderName =
+    data.providerName.trim() || defaultProviderByCategory;
   let uploadedStoragePath: string | null = null;
 
-  if (data.category === "QRIS") {
-    if (!qrisFile) {
-      return NextResponse.json(
-        { error: "Gambar QRIS wajib diunggah untuk kategori QRIS." },
-        { status: 400 }
-      );
-    }
-
+  if (data.category === "QRIS" && qrisFile) {
     const validated = await validateUploadedImageFile(qrisFile);
     if (!validated.ok) {
       return NextResponse.json({ error: validated.error }, { status: 400 });
@@ -148,13 +149,13 @@ export async function POST(request: Request) {
       .insert(paymentMethods)
       .values({
         category: data.category,
-        providerName: data.providerName,
+        providerName: resolvedProviderName,
         accountNumber:
-          data.category === "QRIS" ? null : (data.accountNumber ?? null),
-        accountName: data.accountName || null,
+          data.category === "QRIS" ? null : (data.accountNumber?.trim() || null),
+        accountName: data.accountName?.trim() || null,
         qrisImageUrl: uploadedStoragePath,
         isMaintenance: data.isMaintenance,
-        maintenanceNote: data.maintenanceNote || null,
+        maintenanceNote: data.maintenanceNote?.trim() || null,
         createdAt: now,
         updatedAt: now,
       })

@@ -34,16 +34,11 @@ export function MethodsPanel({
     try {
       let res: Response;
       if (category === "QRIS") {
-        if (!qrisFile) {
-          setError("Silakan pilih gambar QRIS (JPG/PNG/WebP, maks 3 MB).");
-          setCreating(false);
-          return;
-        }
         const fd = new FormData();
         fd.append("category", category);
         fd.append("providerName", providerName.trim());
         if (accountName.trim()) fd.append("accountName", accountName.trim());
-        fd.append("qrisImage", qrisFile);
+        if (qrisFile) fd.append("qrisImage", qrisFile);
         res = await fetch("/api/admin/payment-methods", {
           method: "POST",
           body: fd,
@@ -55,8 +50,8 @@ export function MethodsPanel({
           body: JSON.stringify({
             category,
             providerName: providerName.trim(),
-            accountNumber: accountNumber.trim(),
-            accountName: accountName.trim(),
+            accountNumber: accountNumber.trim() || null,
+            accountName: accountName.trim() || null,
           }),
         });
       }
@@ -199,7 +194,6 @@ export function MethodsPanel({
                     ? "Contoh: Bank BCA"
                     : "Contoh: GoPay / DANA / OVO"
               }
-              required
             />
           </div>
 
@@ -215,7 +209,6 @@ export function MethodsPanel({
                   value={accountNumber}
                   onChange={(e) => setAccountNumber(e.target.value)}
                   placeholder="Contoh: 1234567890"
-                  required
                 />
               </div>
 
@@ -229,7 +222,6 @@ export function MethodsPanel({
                   value={accountName}
                   onChange={(e) => setAccountName(e.target.value)}
                   placeholder="Nama pemilik rekening"
-                  required
                 />
               </div>
             </>
@@ -259,7 +251,6 @@ export function MethodsPanel({
                   accept="image/jpeg,image/png,image/webp"
                   className="input"
                   onChange={(e) => setQrisFile(e.target.files?.[0] ?? null)}
-                  required
                 />
               </div>
             </>

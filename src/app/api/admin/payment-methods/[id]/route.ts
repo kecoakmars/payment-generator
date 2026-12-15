@@ -113,17 +113,6 @@ export async function PATCH(
         ? parsed.data.accountName
         : existing.accountName;
 
-    if (
-      (nextCategory === "BANK" || nextCategory === "EWALLET") &&
-      (!nextAccountNumber || !nextAccountName)
-    ) {
-      if (newStoragePath) await deletePrivateObject(newStoragePath);
-      return NextResponse.json(
-        { error: "Nomor rekening dan nama pemilik wajib diisi untuk BANK/EWALLET." },
-        { status: 400 }
-      );
-    }
-
     const nextQrisPath =
       nextCategory === "QRIS"
         ? (newStoragePath ?? existing.qrisImageUrl)

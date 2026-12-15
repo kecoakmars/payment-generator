@@ -252,10 +252,12 @@ export function CustomerCheckoutClient({
                 />
                 <div>
                   <h1 style={{ fontSize: "var(--text-xl)" }}>
-                    Pembayaran Disetujui — Produk Terbuka
+                    {data.deliveryFile || data.deliveryContent
+                      ? "Pembayaran Disetujui — Produk Terbuka"
+                      : "Pembayaran Disetujui & Terverifikasi"}
                   </h1>
                   <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
-                    {data.productName} ·{" "}
+                    {data.productName || "Order Pembayaran"} ·{" "}
                     <span className="tabular">{formatIdr(data.price)}</span>
                   </p>
                 </div>
@@ -317,11 +319,21 @@ export function CustomerCheckoutClient({
               </div>
             )}
 
+            {!data.deliveryFile && !data.deliveryContent && (
+              <div className="callout callout--success">
+                <span>
+                  Terima kasih! Pembayaran Anda telah diverifikasi dan disetujui oleh penjual.
+                </span>
+              </div>
+            )}
+
             <hr className="divider" />
 
             <div className="row-between row-wrap">
               <span style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
-                Simpan konten di atas sebelum menutup halaman ini.
+                {data.deliveryFile || data.deliveryContent
+                  ? "Simpan konten di atas sebelum menutup halaman ini."
+                  : "Anda dapat menutup halaman ini."}
               </span>
               {storeSettings.supportContact && (
                 <span style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
@@ -356,14 +368,16 @@ export function CustomerCheckoutClient({
             </div>
 
             <div className="detail-box stack-xs">
-              <div className="row-between">
-                <span style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
-                  Produk
-                </span>
-                <strong style={{ fontSize: "var(--text-sm)" }}>
-                  {data.productName}
-                </strong>
-              </div>
+              {data.productName && (
+                <div className="row-between">
+                  <span style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
+                    Produk
+                  </span>
+                  <strong style={{ fontSize: "var(--text-sm)" }}>
+                    {data.productName}
+                  </strong>
+                </div>
+              )}
               <div className="row-between">
                 <span style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
                   Nominal
@@ -429,7 +443,7 @@ export function CustomerCheckoutClient({
 
             <div className="detail-box row-between row-wrap">
               <div>
-                <strong>{data.productName}</strong>
+                <strong>{data.productName || "Order Pembayaran"}</strong>
                 <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
                   Nominal: <span className="mono">{formatIdr(data.price)}</span>
                 </p>
@@ -488,17 +502,19 @@ export function CustomerCheckoutClient({
         {/* PENDING (or REJECTED with active re-upload window): Full Checkout Flow */}
         {data.canUploadProof && (
           <div className="stack-md">
-            {data.status === "REJECTED" && data.latestProofSummary?.adminNote && (
+            {data.status === "REJECTED" && (
               <div className="callout callout--warning" role="alert">
                 <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
                 <div>
                   <strong>
                     Bukti sebelumnya ditolak — silakan unggah ulang sebelum waktu
-                    habis:
+                    habis.
                   </strong>
-                  <p style={{ marginTop: 4 }}>
-                    {data.latestProofSummary.adminNote}
-                  </p>
+                  {data.latestProofSummary?.adminNote && (
+                    <p style={{ marginTop: 4 }}>
+                      {data.latestProofSummary.adminNote}
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -507,19 +523,25 @@ export function CustomerCheckoutClient({
               {/* Left Column: Order Summary & Terms */}
               <section className="surface surface-pad stack-md">
                 <div className="stack-xs">
-                  <span className="badge badge--neutral" style={{ alignSelf: "flex-start" }}>
-                    {data.productType}
-                  </span>
-                  <h1 style={{ fontSize: "var(--text-xl)" }}>{data.productName}</h1>
-                  <p
-                    style={{
-                      fontSize: "var(--text-sm)",
-                      color: "var(--text-secondary)",
-                      whiteSpace: "pre-wrap",
-                    }}
-                  >
-                    {data.description}
-                  </p>
+                  {data.productType && (
+                    <span className="badge badge--neutral" style={{ alignSelf: "flex-start" }}>
+                      {data.productType}
+                    </span>
+                  )}
+                  <h1 style={{ fontSize: "var(--text-xl)" }}>
+                    {data.productName || "Rincian Pembayaran"}
+                  </h1>
+                  {data.description && (
+                    <p
+                      style={{
+                        fontSize: "var(--text-sm)",
+                        color: "var(--text-secondary)",
+                        whiteSpace: "pre-wrap",
+                      }}
+                    >
+                      {data.description}
+                    </p>
+                  )}
                 </div>
 
                 <hr className="divider" />
@@ -549,21 +571,23 @@ export function CustomerCheckoutClient({
                   </p>
                 </div>
 
-                <div className="stack-xs">
-                  <strong style={{ fontSize: "var(--text-sm)" }}>
-                    Syarat &amp; Ketentuan
-                  </strong>
-                  <p
-                    style={{
-                      fontSize: "var(--text-xs)",
-                      color: "var(--text-secondary)",
-                      whiteSpace: "pre-wrap",
-                      lineHeight: 1.6,
-                    }}
-                  >
-                    {data.tnc}
-                  </p>
-                </div>
+                {data.tnc && (
+                  <div className="stack-xs">
+                    <strong style={{ fontSize: "var(--text-sm)" }}>
+                      Syarat &amp; Ketentuan
+                    </strong>
+                    <p
+                      style={{
+                        fontSize: "var(--text-xs)",
+                        color: "var(--text-secondary)",
+                        whiteSpace: "pre-wrap",
+                        lineHeight: 1.6,
+                      }}
+                    >
+                      {data.tnc}
+                    </p>
+                  </div>
+                )}
 
                 <div
                   className="row"

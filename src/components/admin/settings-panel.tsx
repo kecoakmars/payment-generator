@@ -192,8 +192,7 @@ export function SettingsPanel({
                 className="input"
                 value={storeName}
                 onChange={(e) => setStoreName(e.target.value)}
-                placeholder="Nama Toko Anda"
-                required
+                placeholder="Nama Toko Anda (default: PayLink Studio)"
               />
             </div>
 

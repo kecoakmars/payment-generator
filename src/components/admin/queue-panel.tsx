@@ -129,11 +129,6 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
   }
 
   async function handleReject(linkId: string) {
-    if (rejectNote.trim().length < 3) {
-      setError("Catatan penolakan wajib diisi minimal 3 karakter.");
-      return;
-    }
-
     setActionBusy(true);
     setError(null);
     setActionNotice(null);
@@ -265,7 +260,7 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
                     <div className="stack-xs" style={{ gap: 3, minWidth: 0 }}>
                       <div className="row-wrap">
                         <strong style={{ fontSize: "var(--text-sm)" }}>
-                          {link.productName}
+                          {link.productName || "Order Pembayaran"}
                         </strong>
                         <span className={`badge badge--${link.status}`}>
                           {link.status}
@@ -301,7 +296,9 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
               <div className="surface-header">
                 <div>
                   <div className="row-wrap">
-                    <h2 className="surface-title">{selectedLink.productName}</h2>
+                    <h2 className="surface-title">
+                      {selectedLink.productName || "Order Pembayaran"}
+                    </h2>
                     <span className={`badge badge--${selectedLink.status}`}>
                       {selectedLink.status}
                     </span>
@@ -331,14 +328,16 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
               <div className="surface-pad stack-md">
                 {/* Order Metadata */}
                 <div className="detail-box stack-xs">
-                  <div className="row-between">
-                    <span style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
-                      Jenis Produk
-                    </span>
-                    <span style={{ fontSize: "var(--text-sm)" }}>
-                      {selectedLink.productType}
-                    </span>
-                  </div>
+                  {selectedLink.productType && (
+                    <div className="row-between">
+                      <span style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
+                        Jenis Produk
+                      </span>
+                      <span style={{ fontSize: "var(--text-sm)" }}>
+                        {selectedLink.productType}
+                      </span>
+                    </div>
+                  )}
                   <div className="row-between">
                     <span style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
                       Batas Waktu
@@ -526,7 +525,7 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
                       <textarea
                         className="textarea"
                         style={{ minHeight: 70 }}
-                        placeholder="Wajib tulis alasan penolakan (contoh: Nominal kurang Rp 5.000 / bukti buram)..."
+                        placeholder="Opsional: tulis alasan penolakan (contoh: Nominal kurang / bukti buram)..."
                         value={rejectNote}
                         onChange={(e) => setRejectNote(e.target.value)}
                       />
@@ -543,7 +542,7 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
                       <button
                         type="button"
                         className="btn btn-danger"
-                        disabled={actionBusy || rejectNote.trim().length < 3}
+                        disabled={actionBusy}
                         onClick={() => void handleReject(selectedLink.id)}
                       >
                         <XCircle size={15} />
@@ -571,55 +570,57 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
                 )}
 
                 {/* Admin-only preview of locked delivery content & private file */}
-                <div className="stack-xs">
-                  <strong style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
-                    DELIVERY CONTENT (TERKUNCI UNTUK PELANGGAN HINGGA APPROVED)
-                  </strong>
+                {(selectedLink.deliveryFile || selectedLink.deliveryContent) && (
+                  <div className="stack-xs">
+                    <strong style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
+                      DELIVERY CONTENT (TERKUNCI UNTUK PELANGGAN HINGGA APPROVED)
+                    </strong>
 
-                  {selectedLink.deliveryFile && (
-                    <div className="detail-box row-between row-wrap">
-                      <div style={{ minWidth: 0 }}>
-                        <strong
-                          style={{
-                            fontSize: "var(--text-sm)",
-                            wordBreak: "break-all",
-                          }}
+                    {selectedLink.deliveryFile && (
+                      <div className="detail-box row-between row-wrap">
+                        <div style={{ minWidth: 0 }}>
+                          <strong
+                            style={{
+                              fontSize: "var(--text-sm)",
+                              wordBreak: "break-all",
+                            }}
+                          >
+                            {selectedLink.deliveryFile.fileName}
+                          </strong>
+                          <p
+                            className="mono"
+                            style={{
+                              fontSize: "var(--text-xs)",
+                              color: "var(--text-secondary)",
+                            }}
+                          >
+                            {formatFileSize(selectedLink.deliveryFile.size)} · Private File
+                          </p>
+                        </div>
+                        <a
+                          href={`/api/admin/payment-links/${selectedLink.id}/delivery-file`}
+                          className="btn btn-secondary btn-sm"
                         >
-                          {selectedLink.deliveryFile.fileName}
-                        </strong>
-                        <p
-                          className="mono"
-                          style={{
-                            fontSize: "var(--text-xs)",
-                            color: "var(--text-secondary)",
-                          }}
-                        >
-                          {formatFileSize(selectedLink.deliveryFile.size)} · Private File
-                        </p>
+                          <Download size={13} />
+                          <span>Unduh File</span>
+                        </a>
                       </div>
-                      <a
-                        href={`/api/admin/payment-links/${selectedLink.id}/delivery-file`}
-                        className="btn btn-secondary btn-sm"
-                      >
-                        <Download size={13} />
-                        <span>Unduh File</span>
-                      </a>
-                    </div>
-                  )}
+                    )}
 
-                  {selectedLink.deliveryContent && (
-                    <div
-                      className="detail-box mono"
-                      style={{
-                        fontSize: "var(--text-xs)",
-                        whiteSpace: "pre-wrap",
-                        wordBreak: "break-word",
-                      }}
-                    >
-                      {selectedLink.deliveryContent}
-                    </div>
-                  )}
-                </div>
+                    {selectedLink.deliveryContent && (
+                      <div
+                        className="detail-box mono"
+                        style={{
+                          fontSize: "var(--text-xs)",
+                          whiteSpace: "pre-wrap",
+                          wordBreak: "break-word",
+                        }}
+                      >
+                        {selectedLink.deliveryContent}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </section>
           )}

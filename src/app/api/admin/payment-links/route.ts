@@ -223,16 +223,6 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
 
-  if (!data.deliveryContent.trim() && !rawDeliveryFile) {
-    return NextResponse.json(
-      {
-        error:
-          "Wajib mengisi Delivery Content berupa teks/link atau mengunggah file produk privat.",
-      },
-      { status: 400 }
-    );
-  }
-
   let validatedDeliveryFile: Awaited<
     ReturnType<typeof validateUploadedDeliveryFile>
   > | null = null;
@@ -253,9 +243,11 @@ export async function POST(request: Request) {
   ).map((m) => ({
     id: `custom_${nanoid(10)}`,
     category: m.category,
-    providerName: m.providerName,
-    accountNumber: m.accountNumber,
-    accountName: m.accountName,
+    providerName:
+      m.providerName.trim() ||
+      (m.category === "BANK" ? "Transfer Bank" : "E-Wallet"),
+    accountNumber: m.accountNumber.trim(),
+    accountName: m.accountName.trim(),
   }));
 
   let uploadedDeliveryPath: string | null = null;

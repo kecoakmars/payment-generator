@@ -147,13 +147,10 @@ export function GeneratorPanel({
   function handleAddManualMethod() {
     setError(null);
     if (
-      manualProvider.trim().length < 2 ||
-      manualNumber.trim().length < 3 ||
-      manualAccountName.trim().length < 2
+      !manualProvider.trim() &&
+      !manualNumber.trim() &&
+      !manualAccountName.trim()
     ) {
-      setError(
-        "Lengkapi nama bank/e-wallet, nomor rekening, dan nama pemilik untuk metode manual."
-      );
       return;
     }
 
@@ -162,7 +159,9 @@ export function GeneratorPanel({
       {
         draftId: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         category: manualCategory,
-        providerName: manualProvider.trim(),
+        providerName:
+          manualProvider.trim() ||
+          (manualCategory === "BANK" ? "Transfer Bank" : "E-Wallet"),
         accountNumber: manualNumber.trim(),
         accountName: manualAccountName.trim(),
       },
@@ -197,6 +196,11 @@ export function GeneratorPanel({
     setError(null);
     setGenerated(null);
 
+    if (!Number.isInteger(Number(price)) || Number(price) <= 0) {
+      setError("Harga (IDR) wajib diisi dengan angka bulat lebih dari 0.");
+      return;
+    }
+
     if (activeSelectedCount < 1) {
       setError(
         "Minimal 1 metode pembayaran ACTIVE (atau metode manual sekali pakai) wajib dipilih."
@@ -207,19 +211,6 @@ export function GeneratorPanel({
     const effectiveText =
       deliveryMode === "file" ? "" : deliveryContent.trim();
     const effectiveFile = deliveryMode === "text" ? null : deliveryFile;
-
-    if (deliveryMode === "text" && !effectiveText) {
-      setError("Isi Delivery Content berupa teks/link terlebih dahulu.");
-      return;
-    }
-    if (deliveryMode === "file" && !effectiveFile) {
-      setError("Unggah file produk privat terlebih dahulu.");
-      return;
-    }
-    if (deliveryMode === "both" && !effectiveText && !effectiveFile) {
-      setError("Isi teks/link atau unggah file produk privat terlebih dahulu.");
-      return;
-    }
 
     setSubmitting(true);
     try {
@@ -326,7 +317,7 @@ export function GeneratorPanel({
                   Tautan Pembayaran Berhasil Dibuat
                 </h2>
                 <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
-                  {generated.productName} ·{" "}
+                  {generated.productName || "Order Pembayaran"} ·{" "}
                   <span className="tabular">{formatIdr(generated.price)}</span> · Berlaku hingga{" "}
                   {formatDateTimeId(generated.expiresAt)}
                 </p>
@@ -375,7 +366,7 @@ export function GeneratorPanel({
             <div>
               <h2 className="surface-title">Detail Order &amp; Konten Pengiriman</h2>
               <p className="surface-subtitle">
-                Delivery content terkunci ketat di server hingga status APPROVED.
+                Hanya Harga (IDR) yang wajib diisi — kolom lain bersifat opsional.
               </p>
             </div>
           </div>
@@ -384,7 +375,8 @@ export function GeneratorPanel({
             <div className="grid-2">
               <div className="field">
                 <label htmlFor="gen-product-name" className="field-label">
-                  Nama Produk
+                  <span>Nama Produk</span>
+                  <span className="field-hint">Opsional</span>
                 </label>
                 <input
                   id="gen-product-name"
@@ -392,13 +384,13 @@ export function GeneratorPanel({
                   value={productName}
                   onChange={(e) => setProductName(e.target.value)}
                   placeholder="Contoh: Lisensi UI Kit Pro"
-                  required
                 />
               </div>
 
               <div className="field">
                 <label htmlFor="gen-product-type" className="field-label">
-                  Jenis Produk
+                  <span>Jenis Produk</span>
+                  <span className="field-hint">Opsional</span>
                 </label>
                 <input
                   id="gen-product-type"
@@ -406,18 +398,19 @@ export function GeneratorPanel({
                   value={productType}
                   onChange={(e) => setProductType(e.target.value)}
                   placeholder="Produk Digital / Jasa / Akun"
-                  required
                 />
               </div>
             </div>
 
             <div className="field">
               <label htmlFor="gen-price" className="field-label">
-                <span>Harga (IDR)</span>
-                {Number(price) > 0 && (
+                <span>Harga (IDR) *</span>
+                {Number(price) > 0 ? (
                   <span className="field-hint mono">
                     {formatIdr(Number(price))}
                   </span>
+                ) : (
+                  <span className="field-hint">Wajib diisi</span>
                 )}
               </label>
               <input
@@ -435,7 +428,8 @@ export function GeneratorPanel({
 
             <div className="field">
               <label htmlFor="gen-description" className="field-label">
-                Deskripsi Produk
+                <span>Deskripsi Produk</span>
+                <span className="field-hint">Opsional</span>
               </label>
               <textarea
                 id="gen-description"
@@ -443,13 +437,13 @@ export function GeneratorPanel({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Jelaskan detail produk atau layanan yang dibeli pelanggan..."
-                required
               />
             </div>
 
             <div className="field">
               <label htmlFor="gen-tnc" className="field-label">
-                Syarat &amp; Ketentuan (S&amp;K)
+                <span>Syarat &amp; Ketentuan (S&amp;K)</span>
+                <span className="field-hint">Opsional</span>
               </label>
               <textarea
                 id="gen-tnc"
@@ -457,14 +451,13 @@ export function GeneratorPanel({
                 style={{ minHeight: 72 }}
                 value={tnc}
                 onChange={(e) => setTnc(e.target.value)}
-                required
               />
             </div>
 
             <div className="field">
               <div className="field-label">
                 <span>Delivery Content (Terkunci Server-Side)</span>
-                <span className="field-hint">Teks/link, file privat, atau keduanya</span>
+                <span className="field-hint">Opsional · Teks/link, file privat, atau keduanya</span>
               </div>
 
               <div className="row-wrap" role="tablist" aria-label="Tipe Delivery Content">
@@ -603,9 +596,8 @@ export function GeneratorPanel({
                   placeholder={
                     deliveryMode === "both"
                       ? "Opsional: catatan tambahan, password arsip, atau license key..."
-                      : "https://drive.example.com/file-terkunci\nLicense Key: XXXX-YYYY-ZZZZ"
+                      : "Opsional: link unduhan, license key, atau instruksi pengiriman..."
                   }
-                  required={deliveryMode === "text"}
                 />
               )}
             </div>

@@ -62,7 +62,7 @@ export async function PATCH(request: Request) {
 
   try {
     const saved = await updateStoreSettings({
-      storeName: parsed.data.storeName,
+      storeName: parsed.data.storeName.trim() || "PayLink Studio",
       storeTagline: parsed.data.storeTagline?.trim() || null,
       supportContact: parsed.data.supportContact?.trim() || null,
       themeId: parsed.data.themeId as ThemeId,

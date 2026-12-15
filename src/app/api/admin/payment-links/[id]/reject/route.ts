@@ -117,7 +117,7 @@ export async function POST(
         await tx
           .update(paymentProofs)
           .set({
-            adminNote: parsed.data.adminNote,
+            adminNote: parsed.data.adminNote?.trim() || null,
             reviewedAt: serverNow,
           })
           .where(eq(paymentProofs.id, latestProof.id));

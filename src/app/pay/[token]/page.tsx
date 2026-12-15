@@ -23,7 +23,9 @@ export async function generateMetadata({
       };
     }
     return {
-      title: `Pembayaran: ${link.productName}`,
+      title: link.productName
+        ? `Pembayaran: ${link.productName}`
+        : "Pembayaran",
       robots: { index: false, follow: false },
     };
   } catch {
