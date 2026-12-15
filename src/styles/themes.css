@@ -1,0 +1,500 @@
+/* ============================================================================
+ * 5 CURATED THEMES × 2 MODES (DAY & DARK) = 10 COMPLETE VISUAL SYSTEMS
+ * To customize any theme or add a 6th theme, edit variables in this file and
+ * register its metadata in src/config/themes.ts.
+ * ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+ * 1. SWISS LEDGER (Default) — Precision Fintech / Alabaster & Emerald
+ * ---------------------------------------------------------------------------- */
+html[data-theme="swiss"],
+html[data-theme="swiss"][data-mode="light"] {
+  --font-heading: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-body: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --border-width: 1px;
+
+  --bg-canvas: #f5f6f4;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eef0ed;
+  --bg-hover: #e7eae6;
+
+  --text-primary: #111615;
+  --text-secondary: #4a5552;
+  --text-muted: #697571;
+
+  --border: #dce0dc;
+  --border-strong: #b9c2bc;
+
+  --accent: #0d745a;
+  --accent-hover: #0a5c47;
+  --accent-soft: #e6f3ef;
+  --accent-contrast: #ffffff;
+
+  --shadow-card: 0 1px 2px rgba(17, 22, 21, 0.05);
+  --shadow-elevated: 0 10px 26px rgba(17, 22, 21, 0.08);
+  --shadow-btn: 0 1px 1px rgba(17, 22, 21, 0.08);
+
+  --status-pending-bg: #f6efe2;
+  --status-pending-fg: #8c5308;
+  --status-pending-bd: #e5d2b0;
+
+  --status-verifying-bg: #e7f0fa;
+  --status-verifying-fg: #1d4e89;
+  --status-verifying-bd: #bfd6f0;
+
+  --status-approved-bg: #e5f4ec;
+  --status-approved-fg: #0c6343;
+  --status-approved-bd: #b5dec9;
+
+  --status-rejected-bg: #fbeaea;
+  --status-rejected-fg: #a12626;
+  --status-rejected-bd: #efc3c3;
+
+  --status-expired-bg: #eeeff0;
+  --status-expired-fg: #525960;
+  --status-expired-bd: #d3d7db;
+}
+
+html[data-theme="swiss"][data-mode="dark"] {
+  --bg-canvas: #0e1211;
+  --bg-surface: #151b19;
+  --bg-subtle: #1d2522;
+  --bg-hover: #252f2b;
+
+  --text-primary: #edf2f0;
+  --text-secondary: #b1bdb8;
+  --text-muted: #84938d;
+
+  --border: #26312d;
+  --border-strong: #3a4943;
+
+  --accent: #2bb58e;
+  --accent-hover: #3bc79f;
+  --accent-soft: rgba(43, 181, 142, 0.14);
+  --accent-contrast: #081c15;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-elevated: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --shadow-btn: none;
+
+  --status-pending-bg: rgba(217, 155, 58, 0.14);
+  --status-pending-fg: #f0bc68;
+  --status-pending-bd: rgba(217, 155, 58, 0.32);
+
+  --status-verifying-bg: rgba(90, 155, 230, 0.15);
+  --status-verifying-fg: #8dc2ff;
+  --status-verifying-bd: rgba(90, 155, 230, 0.32);
+
+  --status-approved-bg: rgba(43, 181, 142, 0.15);
+  --status-approved-fg: #5ee0b8;
+  --status-approved-bd: rgba(43, 181, 142, 0.32);
+
+  --status-rejected-bg: rgba(224, 92, 92, 0.15);
+  --status-rejected-fg: #f59494;
+  --status-rejected-bd: rgba(224, 92, 92, 0.34);
+
+  --status-expired-bg: rgba(154, 165, 160, 0.14);
+  --status-expired-fg: #a6b2ad;
+  --status-expired-bd: rgba(154, 165, 160, 0.28);
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. ATELIER EDITORIAL — Warm Ivory Paper, Serif Headings & Terracotta
+ * ---------------------------------------------------------------------------- */
+html[data-theme="editorial"],
+html[data-theme="editorial"][data-mode="light"] {
+  --font-heading: var(--font-newsreader), Georgia, serif;
+  --font-body: var(--font-dm-sans), system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --border-width: 1px;
+
+  --bg-canvas: #f5efe6;
+  --bg-surface: #fffdf9;
+  --bg-subtle: #ede4d6;
+  --bg-hover: #e5d9c7;
+
+  --text-primary: #1f1a17;
+  --text-secondary: #544a42;
+  --text-muted: #766a60;
+
+  --border: #dcd0c0;
+  --border-strong: #bfa992;
+
+  --accent: #a64924;
+  --accent-hover: #893a1b;
+  --accent-soft: #f6e7df;
+  --accent-contrast: #fffdf9;
+
+  --shadow-card: 0 1px 3px rgba(45, 32, 20, 0.06);
+  --shadow-elevated: 0 12px 28px rgba(45, 32, 20, 0.09);
+  --shadow-btn: 0 1px 2px rgba(45, 32, 20, 0.1);
+
+  --status-pending-bg: #f5ebd8;
+  --status-pending-fg: #87520b;
+  --status-pending-bd: #e0c89f;
+
+  --status-verifying-bg: #e7eef4;
+  --status-verifying-fg: #264d73;
+  --status-verifying-bd: #c2d4e4;
+
+  --status-approved-bg: #e7f0e8;
+  --status-approved-fg: #245d36;
+  --status-approved-bd: #bdd5c2;
+
+  --status-rejected-bg: #f8e7e5;
+  --status-rejected-fg: #992a22;
+  --status-rejected-bd: #e8c0bb;
+
+  --status-expired-bg: #ece7e0;
+  --status-expired-fg: #61574e;
+  --status-expired-bd: #d5ccc1;
+}
+
+html[data-theme="editorial"][data-mode="dark"] {
+  --bg-canvas: #171311;
+  --bg-surface: #211c19;
+  --bg-subtle: #2b2420;
+  --bg-hover: #352c27;
+
+  --text-primary: #f4ece2;
+  --text-secondary: #c2b5a8;
+  --text-muted: #96877a;
+
+  --border: #382f29;
+  --border-strong: #52453c;
+
+  --accent: #de7e50;
+  --accent-hover: #eb9065;
+  --accent-soft: rgba(222, 126, 80, 0.15);
+  --accent-contrast: #1b110c;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-elevated: 0 14px 32px rgba(0, 0, 0, 0.5);
+  --shadow-btn: none;
+
+  --status-pending-bg: rgba(224, 165, 76, 0.15);
+  --status-pending-fg: #f2c379;
+  --status-pending-bd: rgba(224, 165, 76, 0.34);
+
+  --status-verifying-bg: rgba(114, 165, 214, 0.15);
+  --status-verifying-fg: #9ec8f0;
+  --status-verifying-bd: rgba(114, 165, 214, 0.32);
+
+  --status-approved-bg: rgba(102, 184, 127, 0.15);
+  --status-approved-fg: #8fd4a4;
+  --status-approved-bd: rgba(102, 184, 127, 0.32);
+
+  --status-rejected-bg: rgba(224, 102, 92, 0.16);
+  --status-rejected-fg: #f59c95;
+  --status-rejected-bd: rgba(224, 102, 92, 0.35);
+
+  --status-expired-bg: rgba(168, 154, 141, 0.14);
+  --status-expired-fg: #b8aba0;
+  --status-expired-bd: rgba(168, 154, 141, 0.28);
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. NORDIC SLATE — Banking Trust / Cool Slate & Cobalt
+ * ---------------------------------------------------------------------------- */
+html[data-theme="nordic"],
+html[data-theme="nordic"][data-mode="light"] {
+  --font-heading: var(--font-inter), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --border-width: 1px;
+
+  --bg-canvas: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #e7eef6;
+  --bg-hover: #dce6f2;
+
+  --text-primary: #0d1626;
+  --text-secondary: #43536b;
+  --text-muted: #64748b;
+
+  --border: #d5dfec;
+  --border-strong: #aebfd5;
+
+  --accent: #1b56b8;
+  --accent-hover: #154596;
+  --accent-soft: #e6effc;
+  --accent-contrast: #ffffff;
+
+  --shadow-card: 0 1px 3px rgba(13, 22, 38, 0.06);
+  --shadow-elevated: 0 10px 26px rgba(13, 22, 38, 0.09);
+  --shadow-btn: 0 1px 2px rgba(27, 86, 184, 0.22);
+
+  --status-pending-bg: #fef3de;
+  --status-pending-fg: #925406;
+  --status-pending-bd: #f0d39d;
+
+  --status-verifying-bg: #e5effd;
+  --status-verifying-fg: #184999;
+  --status-verifying-bd: #bad2fa;
+
+  --status-approved-bg: #e3f5ed;
+  --status-approved-fg: #0b6647;
+  --status-approved-bd: #b1e0cc;
+
+  --status-rejected-bg: #fce9e9;
+  --status-rejected-fg: #a82323;
+  --status-rejected-bd: #f2bfbf;
+
+  --status-expired-bg: #ebeff5;
+  --status-expired-fg: #4f5f75;
+  --status-expired-bd: #ced7e3;
+}
+
+html[data-theme="nordic"][data-mode="dark"] {
+  --bg-canvas: #0b1220;
+  --bg-surface: #121c2f;
+  --bg-subtle: #1a2740;
+  --bg-hover: #223252;
+
+  --text-primary: #eaf0fa;
+  --text-secondary: #aec0da;
+  --text-muted: #7f94b4;
+
+  --border: #23334f;
+  --border-strong: #374e75;
+
+  --accent: #5d9cff;
+  --accent-hover: #7bb0ff;
+  --accent-soft: rgba(93, 156, 255, 0.15);
+  --accent-contrast: #081326;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-elevated: 0 14px 32px rgba(0, 0, 0, 0.55);
+  --shadow-btn: none;
+
+  --status-pending-bg: rgba(235, 174, 66, 0.15);
+  --status-pending-fg: #f7c772;
+  --status-pending-bd: rgba(235, 174, 66, 0.34);
+
+  --status-verifying-bg: rgba(93, 156, 255, 0.16);
+  --status-verifying-fg: #90beff;
+  --status-verifying-bd: rgba(93, 156, 255, 0.34);
+
+  --status-approved-bg: rgba(52, 199, 146, 0.15);
+  --status-approved-fg: #6be4b8;
+  --status-approved-bd: rgba(52, 199, 146, 0.32);
+
+  --status-rejected-bg: rgba(236, 98, 98, 0.16);
+  --status-rejected-fg: #f99b9b;
+  --status-rejected-bd: rgba(236, 98, 98, 0.34);
+
+  --status-expired-bg: rgba(143, 162, 191, 0.14);
+  --status-expired-fg: #a5b7d1;
+  --status-expired-bd: rgba(143, 162, 191, 0.28);
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. STUDIO ORGANIC — Soft Sage & Deep Moss for Creators / Digital Goods
+ * ---------------------------------------------------------------------------- */
+html[data-theme="matcha"],
+html[data-theme="matcha"][data-mode="light"] {
+  --font-heading: var(--font-outfit), system-ui, sans-serif;
+  --font-body: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --border-width: 1px;
+
+  --bg-canvas: #f1f4ef;
+  --bg-surface: #fcfdfb;
+  --bg-subtle: #e6ece2;
+  --bg-hover: #dce4d6;
+
+  --text-primary: #17231a;
+  --text-secondary: #445849;
+  --text-muted: #65796a;
+
+  --border: #d3ddd0;
+  --border-strong: #b0c2ab;
+
+  --accent: #356647;
+  --accent-hover: #295238;
+  --accent-soft: #e3f0e6;
+  --accent-contrast: #ffffff;
+
+  --shadow-card: 0 2px 6px rgba(23, 35, 26, 0.05);
+  --shadow-elevated: 0 12px 28px rgba(23, 35, 26, 0.08);
+  --shadow-btn: 0 1px 2px rgba(23, 35, 26, 0.1);
+
+  --status-pending-bg: #f6eedc;
+  --status-pending-fg: #87550a;
+  --status-pending-bd: #e3cea6;
+
+  --status-verifying-bg: #e5eff6;
+  --status-verifying-fg: #22547a;
+  --status-verifying-bd: #bed6e7;
+
+  --status-approved-bg: #e2f1e6;
+  --status-approved-fg: #216138;
+  --status-approved-bd: #b6d8c0;
+
+  --status-rejected-bg: #f9e8e7;
+  --status-rejected-fg: #9c2924;
+  --status-rejected-bd: #ebc1be;
+
+  --status-expired-bg: #e9ede8;
+  --status-expired-fg: #546256;
+  --status-expired-bd: #cdd5cc;
+}
+
+html[data-theme="matcha"][data-mode="dark"] {
+  --bg-canvas: #101712;
+  --bg-surface: #17211a;
+  --bg-subtle: #202d24;
+  --bg-hover: #28382d;
+
+  --text-primary: #ebf2ec;
+  --text-secondary: #b4c7b8;
+  --text-muted: #849989;
+
+  --border: #28382d;
+  --border-strong: #3d5444;
+
+  --accent: #74b589;
+  --accent-hover: #8ac79d;
+  --accent-soft: rgba(116, 181, 137, 0.15);
+  --accent-contrast: #0c1910;
+
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-elevated: 0 14px 30px rgba(0, 0, 0, 0.48);
+  --shadow-btn: none;
+
+  --status-pending-bg: rgba(222, 165, 72, 0.15);
+  --status-pending-fg: #f0c478;
+  --status-pending-bd: rgba(222, 165, 72, 0.32);
+
+  --status-verifying-bg: rgba(108, 168, 212, 0.15);
+  --status-verifying-fg: #98cbf0;
+  --status-verifying-bd: rgba(108, 168, 212, 0.32);
+
+  --status-approved-bg: rgba(116, 181, 137, 0.16);
+  --status-approved-fg: #94d9aa;
+  --status-approved-bd: rgba(116, 181, 137, 0.34);
+
+  --status-rejected-bg: rgba(226, 98, 92, 0.16);
+  --status-rejected-fg: #f59b96;
+  --status-rejected-bd: rgba(226, 98, 92, 0.34);
+
+  --status-expired-bg: rgba(149, 168, 154, 0.14);
+  --status-expired-fg: #a9bca9;
+  --status-expired-bd: rgba(149, 168, 154, 0.28);
+}
+
+/* ----------------------------------------------------------------------------
+ * 5. MONO PRINT — High-Contrast Editorial Print / Crisp 2px Borders & Vermilion
+ * ---------------------------------------------------------------------------- */
+html[data-theme="mono"],
+html[data-theme="mono"][data-mode="light"] {
+  --font-heading: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-body: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --border-width: 2px;
+
+  --bg-canvas: #f3f2ec;
+  --bg-surface: #ffffff;
+  --bg-subtle: #e9e7df;
+  --bg-hover: #dfdcd1;
+
+  --text-primary: #111111;
+  --text-secondary: #3a3a37;
+  --text-muted: #5d5d57;
+
+  --border: #181816;
+  --border-strong: #111111;
+
+  --accent: #c83e1d;
+  --accent-hover: #a53115;
+  --accent-soft: #fbe8e3;
+  --accent-contrast: #ffffff;
+
+  --shadow-card: 3px 3px 0 #181816;
+  --shadow-elevated: 5px 5px 0 #181816;
+  --shadow-btn: 2px 2px 0 #181816;
+
+  --status-pending-bg: #fff1cc;
+  --status-pending-fg: #6b4500;
+  --status-pending-bd: #181816;
+
+  --status-verifying-bg: #dceeff;
+  --status-verifying-fg: #0f3f7a;
+  --status-verifying-bd: #181816;
+
+  --status-approved-bg: #d9f7e5;
+  --status-approved-fg: #0b522c;
+  --status-approved-bd: #181816;
+
+  --status-rejected-bg: #ffd9d6;
+  --status-rejected-fg: #871710;
+  --status-rejected-bd: #181816;
+
+  --status-expired-bg: #e5e5e0;
+  --status-expired-fg: #3b3b38;
+  --status-expired-bd: #181816;
+}
+
+html[data-theme="mono"][data-mode="dark"] {
+  --bg-canvas: #111110;
+  --bg-surface: #191917;
+  --bg-subtle: #242420;
+  --bg-hover: #2e2e29;
+
+  --text-primary: #f6f5ef;
+  --text-secondary: #c7c5bb;
+  --text-muted: #949288;
+
+  --border: #dedcd2;
+  --border-strong: #f6f5ef;
+
+  --accent: #f26846;
+  --accent-hover: #ff7f5e;
+  --accent-soft: rgba(242, 104, 70, 0.18);
+  --accent-contrast: #140906;
+
+  --shadow-card: 3px 3px 0 rgba(246, 245, 239, 0.26);
+  --shadow-elevated: 5px 5px 0 rgba(246, 245, 239, 0.3);
+  --shadow-btn: 2px 2px 0 rgba(246, 245, 239, 0.35);
+
+  --status-pending-bg: rgba(245, 192, 66, 0.2);
+  --status-pending-fg: #ffd573;
+  --status-pending-bd: #dedcd2;
+
+  --status-verifying-bg: rgba(96, 170, 255, 0.2);
+  --status-verifying-fg: #a2ccff;
+  --status-verifying-bd: #dedcd2;
+
+  --status-approved-bg: rgba(66, 206, 134, 0.2);
+  --status-approved-fg: #8bf0bc;
+  --status-approved-bd: #dedcd2;
+
+  --status-rejected-bg: rgba(242, 104, 70, 0.22);
+  --status-rejected-fg: #ffa08a;
+  --status-rejected-bd: #dedcd2;
+
+  --status-expired-bg: rgba(168, 166, 156, 0.2);
+  --status-expired-fg: #c9c7bc;
+  --status-expired-bd: #dedcd2;
+}

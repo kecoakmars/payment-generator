@@ -1,0 +1,41 @@
+# Changelog
+
+Historis pengerjaan **Temporary Payment Link Generator** secara berurutan dari Modul 1 hingga Modul 4 dan audit verifikasi akhir.
+
+## [1.0.0] — Implementasi Lengkap Modul 1–4
+
+### Modul 1 — Database Schema, Environment, Auth & 5-Theme Foundation
+- Inisialisasi **Next.js 15 (App Router, TypeScript strict)** dengan Drizzle ORM (`src/db/schema.ts`, `src/db/index.ts`).
+- Definisi 4 tabel PostgreSQL ternormalisasi: `payment_methods`, `payment_links`, `payment_proofs` (1-to-Many), dan `store_settings`.
+- Auto-detection alias environment Vercel/Supabase/Neon/Upstash (`src/lib/env.ts`), script auto-bootstrap skema DB (`scripts/db-bootstrap.mjs`), script local setup (`scripts/setup-local.mjs`), dan `.env.example`.
+- Implementasi autentikasi admin via signed HTTP-only cookie (`jose` subpath import bebas warning Edge), scrypt / constant-time password verification (`src/lib/auth.ts`), Edge `src/middleware.ts`, rate-limited `/api/auth/login`, `/api/auth/logout`, dan halaman `/login`.
+- Sistem desain modular Vanilla CSS (`tokens.css`, `themes.css`, `components.css`) berisi 5 tema × Day/Dark mode dengan anti-flicker script di `src/app/layout.tsx`.
+- Verifikasi: `tsc --noEmit`, `npm run lint`, `npm run build` lulus bersih.
+
+### Modul 2 — Admin Generator, Master Payment Methods & Store/Theme Control
+- CRUD master `payment_methods` (`/api/admin/payment-methods` & `[id]`) termasuk unggah gambar QRIS bervalidasi magic bytes ke Private Object Storage (`src/lib/storage.ts`).
+- Dedicated live maintenance toggle endpoint (`PATCH /api/admin/payment-methods/[id]/maintenance`).
+- Endpoint pembuatan tautan pembayaran (`POST /api/admin/payment-links`) dengan validasi Zod, aturan server minimal 1 metode `ACTIVE` (master atau manual sekali pakai), token `nanoid(21)`, dan TTL server `+15 menit`.
+- Endpoint `GET/PATCH /api/admin/settings` dengan health check integrasi (DB, Private Storage, Rate Limiter, Auth).
+- Implementasi UI Admin Workspace (`/admin`) dengan tab Generator Link + Inline Payment Control, Master Metode, dan Pengaturan Toko & 5 Tema dengan pratinjau instan.
+- Verifikasi: `tsc --noEmit`, `npm run lint`, `npm run build` lulus bersih tanpa warning.
+
+### Modul 3 — Customer Resolution, Live Maintenance & Proof Upload
+- Layanan resolusi server (`src/lib/payment-resolution.ts`) dengan evaluasi timeout otomatis `PENDING -> EXPIRED`, penghapusan kredensial metode `MAINTENANCE`, pembuatan Signed URL QRIS hanya saat `ACTIVE`, dan perlindungan Zero Data Leakage untuk `delivery_content`.
+- Endpoint polling `GET /api/pay/[token]/status` dengan rate limiting dan header `Cache-Control: no-store`.
+- Endpoint unggah bukti `POST /api/pay/[token]/proof` dengan rate limiting, validasi magic bytes & ≤ 3 MB, unggah langsung ke Private Bucket, snapshot metode imutabel, transaksi DB atomik (`status = 'VERIFYING'` menghentikan timer permanen), serta rollback file bila transaksi gagal.
+- Halaman checkout pelanggan `/pay/[token]` dengan countdown tersinkronisasi waktu server, polling otomatis, salin nominal & nomor rekening 1 klik, serta toggle Day/Dark.
+- Verifikasi: `tsc --noEmit`, `npm run lint`, `npm run build` lulus bersih tanpa warning.
+
+### Modul 4 — Admin Verification Queue & Server-Side Unlock
+- Guard state machine terpusat (`src/lib/state-machine.ts`).
+- Query antrean admin `GET /api/admin/payment-links?status=...` dengan server-side expiry sweep dan riwayat bukti 1-to-Many.
+- Endpoint Signed URL on-demand khusus admin (`GET /api/admin/proofs/[proofId]/signed-url`).
+- Mutasi keputusan admin: `POST .../approve`, `POST .../reject` (wajib `adminNote`, dukungan re-upload otomatis `+15 menit`), dan `POST .../extend` (`PENDING`/`EXPIRED` → `PENDING +15m`).
+- Implementasi penuh `QueuePanel` pada `/admin` dengan panel pratinjau bukti privat berdampingan dengan snapshot metode dan kontrol keputusan.
+- Verifikasi: `tsc --noEmit`, `npm run lint`, `npm run build` lulus bersih tanpa warning.
+
+### Audit Keamanan, Pengujian Otomatis & Verifikasi Akhir
+- Penambahan test suite `tests/security-invariants.test.ts` (Vitest) memverifikasi seluruh 6 invarian keamanan, state machine, validasi magic bytes, auth cryptography, dan rate limiter fallback.
+- Audit statis codebase untuk memastikan nol kebocoran `delivery_content`, 100% proteksi `requireAdminApi()`, dan nol penulisan file lokal.
+- Pengujian runtime live (auth guard, 401 API, login cookie, dan pemeriksaan visual 5 tema Day/Dark di browser).

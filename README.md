@@ -1,0 +1,58 @@
+# Temporary Payment Link Generator
+
+Aplikasi **Temporary Payment Link Generator** siap produksi untuk **Vercel**, dibangun dengan **Next.js 15 (App Router, TypeScript strict)**, **Drizzle ORM (PostgreSQL)**, **Supabase Private Object Storage**, **Upstash Redis Rate Limiting** (dengan fallback lokal), serta **5 Tema Modular (masing-masing dengan Day & Dark Mode)** dan kustomisasi nama toko.
+
+## Fitur Utama
+
+- **Admin Workspace (`/admin`)**:
+  - **Generator Tautan Sementara**: Buat tautan `/pay/[token]` acak (`nanoid(21)`) dengan masa berlaku 15 menit berbasis waktu server, disertai aturan wajib minimal 1 metode `ACTIVE`.
+  - **Kontrol Pembayaran Inline & Live Maintenance**: Aktif/nonaktifkan mode maintenance pada metode master (`QRIS`, `BANK`, `EWALLET`) secara langsung — perubahan otomatis terkunci di halaman pelanggan `PENDING` beserta penghapusan kredensial dari payload.
+  - **Metode Manual Sekali Pakai**: Tambahkan rekening/e-wallet khusus untuk satu order tanpa menyimpannya ke master.
+  - **Antrean Verifikasi**: Filter status (`PENDING`, `VERIFYING`, `APPROVED`, `REJECTED`, `EXPIRED`), pratinjau bukti transfer via **Signed URL on-demand berumur pendek**, serta keputusan `APPROVE`, `REJECT` (+ catatan wajib & opsi unggah ulang +15 menit), dan `EXTEND (+15m)`.
+  - **Identitas Toko & 5 Tema Global**: Ubah nama toko, tagline, kontak bantuan, serta pilih 1 dari 5 tema (`Swiss Ledger`, `Atelier Editorial`, `Nordic Slate`, `Studio Organic`, `Mono Print`) dengan pratinjau instan dan dukungan **Day & Dark mode** untuk Admin maupun Pelanggan.
+- **Customer Checkout (`/pay/[token]`)**:
+  - Hitung mundur tersinkronisasi ke waktu server (`serverTime`), auto-polling status & perubahan maintenance, salin nominal/rekening 1 klik, serta unggah bukti transfer bervalidasi **magic bytes** (JPG/PNG/WebP, maks 3 MB).
+  - **Zero Data Leakage**: `delivery_content` tidak pernah dikirim ke client dalam status apa pun selain `APPROVED`.
+
+## Deploy Cepat di Vercel (Minim Konfigurasi Manual)
+
+1. **Import repository** ini ke [Vercel](https://vercel.com).
+2. Di tab **Integrations / Marketplace** Vercel, hubungkan **Supabase** (1 integrasi langsung menyediakan PostgreSQL + Private Storage dan mengisi `POSTGRES_URL`, `SUPABASE_URL`, serta `SUPABASE_SERVICE_ROLE_KEY` secara otomatis). Opsional: hubungkan **Upstash Redis** untuk rate limiting terdistribusi.
+3. Tambahkan hanya **2 environment variable** di Vercel Project Settings:
+   - `ADMIN_PASSWORD` *(atau `ADMIN_PASSWORD_HASH` format `scrypt$...`)*
+   - `AUTH_SESSION_SECRET` *(minimal 32 karakter acak)*
+4. Klik **Deploy**:
+   - Skema tabel PostgreSQL & `store_settings` default dibuat otomatis saat build (`scripts/db-bootstrap.mjs`).
+   - Bucket privat (`payment-private`) di Supabase Storage dibuat otomatis saat pertama kali digunakan (`public: false`).
+
+## Pengembangan Lokal
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Buat .env.local dengan secret acak & hash password admin otomatis
+npm run setup
+
+# 3. Isi DATABASE_URL, SUPABASE_URL, dan SUPABASE_SERVICE_ROLE_KEY di .env.local
+#    lalu jalankan bootstrap tabel PostgreSQL:
+npm run db:bootstrap
+
+# 4. Jalankan development server
+npm run dev
+```
+
+## Skrip Verifikasi
+
+```bash
+npm run typecheck   # npx tsc --noEmit
+npm run lint        # next lint
+npm run test        # vitest run (uji 6 Security Invariants & State Machine)
+npm run build       # auto-bootstrap DB opsional + next build
+npm run verify      # jalankan seluruh verifikasi sekaligus
+```
+
+## Dokumentasi Lanjutan
+
+- [Arsitektur, Skema DB, Invarian Keamanan & Panduan Kustomisasi Tema](docs/ARCHITECTURE.md)
+- [Historis Pengembangan per Modul (Changelog)](docs/CHANGELOG.md)
