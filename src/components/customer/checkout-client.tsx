@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteFooter } from "@/components/site-footer";
 import {
   formatCountdown,
   formatDateTimeId,
@@ -22,6 +23,7 @@ import {
   formatIdr,
 } from "@/lib/format";
 import type { PublicStoreSettings } from "@/config/themes";
+import type { PaymentLinkStatus } from "@/db/schema";
 import type {
   CustomerPaymentLinkPayload,
   CustomerResolvedMethod,
@@ -29,6 +31,14 @@ import type {
 
 const POLL_INTERVAL_MS = 6000;
 const MAX_CLIENT_BYTES = 3 * 1024 * 1024;
+
+const CUSTOMER_STATUS_LABELS: Record<PaymentLinkStatus, string> = {
+  PENDING: "Menunggu Bayar",
+  VERIFYING: "Sedang Dicek",
+  APPROVED: "Lunas",
+  REJECTED: "Ditolak",
+  EXPIRED: "Waktu Habis",
+};
 
 export function CustomerCheckoutClient({
   initialPayload,
@@ -233,14 +243,16 @@ export function CustomerCheckoutClient({
                 <span>{formatCountdown(remainingMs)}</span>
               </div>
             )}
-            <span className={`badge badge--${data.status}`}>{data.status}</span>
+            <span className={`badge badge--${data.status}`}>
+              {CUSTOMER_STATUS_LABELS[data.status]}
+            </span>
             <ThemeToggle compact />
           </div>
         </div>
       </header>
 
       <main className="main-container main-container--checkout">
-        {/* APPROVED: Server-Side Unlocked Delivery Content */}
+        {/* APPROVED */}
         {data.status === "APPROVED" && (
           <section className="surface surface-pad stack-lg">
             <div className="row-between row-wrap">
@@ -253,16 +265,16 @@ export function CustomerCheckoutClient({
                 <div>
                   <h1 style={{ fontSize: "var(--text-xl)" }}>
                     {data.deliveryFile || data.deliveryContent
-                      ? "Pembayaran Disetujui — Produk Terbuka"
-                      : "Pembayaran Disetujui & Terverifikasi"}
+                      ? "Pembayaran Diterima"
+                      : "Pembayaran Lunas"}
                   </h1>
                   <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
-                    {data.productName || "Order Pembayaran"} ·{" "}
+                    {data.productName || "Pesanan Anda"} ·{" "}
                     <span className="tabular">{formatIdr(data.price)}</span>
                   </p>
                 </div>
               </div>
-              <span className="badge badge--APPROVED">APPROVED</span>
+              <span className="badge badge--APPROVED">Lunas</span>
             </div>
 
             {data.deliveryFile && (
@@ -298,7 +310,7 @@ export function CustomerCheckoutClient({
                   className="btn btn-primary"
                 >
                   <Download size={15} />
-                  <span>Unduh File Produk</span>
+                  <span>Unduh File</span>
                 </a>
               </div>
             )}
@@ -307,11 +319,11 @@ export function CustomerCheckoutClient({
               <div className="stack-xs">
                 <div className="row-between row-wrap">
                   <strong style={{ fontSize: "var(--text-sm)" }}>
-                    Konten Produk / Pengiriman
+                    Detail Pesanan Anda
                   </strong>
                   <CopyButton
                     value={data.deliveryContent}
-                    label="Salin Konten"
+                    label="Salin"
                     variant="primary"
                   />
                 </div>
@@ -322,7 +334,8 @@ export function CustomerCheckoutClient({
             {!data.deliveryFile && !data.deliveryContent && (
               <div className="callout callout--success">
                 <span>
-                  Terima kasih! Pembayaran Anda telah diverifikasi dan disetujui oleh penjual.
+                  Terima kasih, pembayaran Anda sudah kami terima dan pesanan
+                  sedang disiapkan.
                 </span>
               </div>
             )}
@@ -332,8 +345,8 @@ export function CustomerCheckoutClient({
             <div className="row-between row-wrap">
               <span style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
                 {data.deliveryFile || data.deliveryContent
-                  ? "Simpan konten di atas sebelum menutup halaman ini."
-                  : "Anda dapat menutup halaman ini."}
+                  ? "Jangan lupa simpan berkas atau catatan di atas sebelum menutup halaman ini."
+                  : "Terima kasih telah berbelanja bersama kami."}
               </span>
               {storeSettings.supportContact && (
                 <span style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
@@ -344,7 +357,7 @@ export function CustomerCheckoutClient({
           </section>
         )}
 
-        {/* VERIFYING: Countdown Halted Permanently */}
+        {/* VERIFYING */}
         {data.status === "VERIFYING" && (
           <section className="surface surface-pad stack-md">
             <div className="row-between row-wrap">
@@ -356,22 +369,22 @@ export function CustomerCheckoutClient({
                 />
                 <div>
                   <h1 style={{ fontSize: "var(--text-xl)" }}>
-                    Bukti Pembayaran Sedang Diverifikasi
+                    Bukti Transfer Sudah Kami Terima
                   </h1>
                   <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
-                    Timer kedaluwarsa telah dihentikan permanen. Halaman ini akan
-                    diperbarui otomatis setelah admin menyetujui pembayaran Anda.
+                    Mohon tunggu sebentar, pembayaran Anda sedang kami periksa.
+                    Halaman ini akan diperbarui otomatis begitu selesai.
                   </p>
                 </div>
               </div>
-              <span className="badge badge--VERIFYING">VERIFYING</span>
+              <span className="badge badge--VERIFYING">Sedang Dicek</span>
             </div>
 
             <div className="detail-box stack-xs">
               {data.productName && (
                 <div className="row-between">
                   <span style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
-                    Produk
+                    Pesanan
                   </span>
                   <strong style={{ fontSize: "var(--text-sm)" }}>
                     {data.productName}
@@ -390,16 +403,15 @@ export function CustomerCheckoutClient({
                 <>
                   <div className="row-between">
                     <span style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
-                      Metode Dipilih
+                      Metode Pembayaran
                     </span>
                     <strong style={{ fontSize: "var(--text-sm)" }}>
-                      {data.latestProofSummary.providerName} (
-                      {data.latestProofSummary.category})
+                      {data.latestProofSummary.providerName}
                     </strong>
                   </div>
                   <div className="row-between">
                     <span style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
-                      Waktu Unggah
+                      Dikirim Pada
                     </span>
                     <span style={{ fontSize: "var(--text-sm)" }}>
                       {formatDateTimeId(data.latestProofSummary.uploadedAt)}
@@ -411,7 +423,7 @@ export function CustomerCheckoutClient({
 
             {storeSettings.supportContact && (
               <p style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
-                Butuh bantuan cepat? Hubungi{" "}
+                Ada pertanyaan? Hubungi{" "}
                 <strong>{storeSettings.supportContact}</strong>
               </p>
             )}
@@ -430,20 +442,21 @@ export function CustomerCheckoutClient({
                 />
                 <div>
                   <h1 style={{ fontSize: "var(--text-xl)" }}>
-                    Tautan Pembayaran Kedaluwarsa
+                    Batas Waktu Pembayaran Berakhir
                   </h1>
                   <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
-                    Batas waktu pembayaran 15 menit telah berakhir. Jangan
-                    melakukan transfer sebelum penjual memperpanjang tautan ini.
+                    Waktu pembayaran untuk pesanan ini sudah lewat. Mohon jangan
+                    melakukan transfer dulu sebelum meminta tautan baru dari
+                    penjual.
                   </p>
                 </div>
               </div>
-              <span className="badge badge--EXPIRED">EXPIRED</span>
+              <span className="badge badge--EXPIRED">Waktu Habis</span>
             </div>
 
             <div className="detail-box row-between row-wrap">
               <div>
-                <strong>{data.productName || "Order Pembayaran"}</strong>
+                <strong>{data.productName || "Pesanan"}</strong>
                 <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
                   Nominal: <span className="mono">{formatIdr(data.price)}</span>
                 </p>
@@ -469,20 +482,20 @@ export function CustomerCheckoutClient({
                 />
                 <div>
                   <h1 style={{ fontSize: "var(--text-xl)" }}>
-                    Pembayaran Ditolak
+                    Pembayaran Belum Dapat Dikonfirmasi
                   </h1>
                   <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
-                    Bukti pembayaran tidak dapat diverifikasi oleh admin.
+                    Bukti transfer yang dikirim belum sesuai dengan data pesanan.
                   </p>
                 </div>
               </div>
-              <span className="badge badge--REJECTED">REJECTED</span>
+              <span className="badge badge--REJECTED">Ditolak</span>
             </div>
 
             {data.latestProofSummary?.adminNote && (
               <div className="callout callout--error">
                 <div>
-                  <strong>Catatan Admin:</strong>
+                  <strong>Catatan Penjual:</strong>
                   <p style={{ marginTop: 4 }}>
                     {data.latestProofSummary.adminNote}
                   </p>
@@ -493,13 +506,13 @@ export function CustomerCheckoutClient({
             {storeSettings.supportContact && (
               <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
                 Silakan hubungi <strong>{storeSettings.supportContact}</strong>{" "}
-                untuk klarifikasi atau permintaan perpanjangan tautan.
+                jika Anda merasa sudah mentransfer dengan benar.
               </p>
             )}
           </section>
         )}
 
-        {/* PENDING (or REJECTED with active re-upload window): Full Checkout Flow */}
+        {/* PENDING (or REJECTED with active re-upload window) */}
         {data.canUploadProof && (
           <div className="stack-md">
             {data.status === "REJECTED" && (
@@ -507,8 +520,8 @@ export function CustomerCheckoutClient({
                 <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
                 <div>
                   <strong>
-                    Bukti sebelumnya ditolak — silakan unggah ulang sebelum waktu
-                    habis.
+                    Bukti sebelumnya belum bisa kami terima. Silakan unggah
+                    ulang bukti transfer yang jelas sebelum waktu habis.
                   </strong>
                   {data.latestProofSummary?.adminNote && (
                     <p style={{ marginTop: 4 }}>
@@ -555,7 +568,7 @@ export function CustomerCheckoutClient({
                       letterSpacing: "0.04em",
                     }}
                   >
-                    Total Pembayaran Pas
+                    Total Pembayaran
                   </span>
                   <div className="row-between row-wrap">
                     <span className="price-display">
@@ -567,7 +580,7 @@ export function CustomerCheckoutClient({
                     />
                   </div>
                   <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
-                    Transfer sesuai nominal tepat agar verifikasi lebih cepat.
+                    Mohon transfer sesuai nominal di atas agar pengecekan lebih cepat.
                   </p>
                 </div>
 
@@ -598,8 +611,8 @@ export function CustomerCheckoutClient({
                 >
                   <Lock size={13} />
                   <span>
-                    Konten produk akan terbuka otomatis setelah pembayaran
-                    disetujui.
+                    Pesanan Anda langsung tersedia di halaman ini setelah
+                    pembayaran terkonfirmasi.
                   </span>
                 </div>
               </section>
@@ -609,7 +622,7 @@ export function CustomerCheckoutClient({
                 <div className="stack-xs">
                   <h2 className="surface-title">1. Pilih Metode Pembayaran</h2>
                   <p className="surface-subtitle">
-                    Status metode diperbarui secara langsung dari sistem penjual.
+                    Pilih metode yang paling nyaman untuk Anda.
                   </p>
                 </div>
 
@@ -617,9 +630,8 @@ export function CustomerCheckoutClient({
                   <div className="callout callout--warning">
                     <Wrench size={16} style={{ flexShrink: 0, marginTop: 2 }} />
                     <span>
-                      Semua metode pembayaran saat ini sedang dalam pemeliharaan.
-                      Halaman ini akan aktif kembali secara otomatis begitu metode
-                      tersedia.
+                      Seluruh metode pembayaran sedang mengalami gangguan
+                      sementara. Mohon tunggu sebentar atau hubungi penjual.
                     </span>
                   </div>
                 )}
@@ -655,7 +667,7 @@ export function CustomerCheckoutClient({
                           </div>
                           <span className="badge badge--PENDING">
                             <Wrench size={11} />
-                            <span>MAINTENANCE</span>
+                            <span>Tidak Tersedia</span>
                           </span>
                         </div>
                       );
@@ -694,7 +706,7 @@ export function CustomerCheckoutClient({
                             </span>
                           )}
                         </div>
-                        <span className="badge badge--APPROVED">ACTIVE</span>
+                        <span className="badge badge--APPROVED">Tersedia</span>
                       </button>
                     );
                   })}
@@ -705,7 +717,7 @@ export function CustomerCheckoutClient({
                   <div className="detail-box stack-sm">
                     <div className="row-between">
                       <strong style={{ fontSize: "var(--text-sm)" }}>
-                        Instruksi {selectedMethod.providerName}
+                        Tujuan {selectedMethod.providerName}
                       </strong>
                       <span className="badge badge--neutral">
                         {selectedMethod.category}
@@ -723,7 +735,7 @@ export function CustomerCheckoutClient({
                           />
                         ) : (
                           <p style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
-                            Gambar QRIS sedang dimuat...
+                            Memuat kode QRIS...
                           </p>
                         )}
                         {selectedMethod.accountName && (
@@ -742,7 +754,7 @@ export function CustomerCheckoutClient({
                                 color: "var(--text-muted)",
                               }}
                             >
-                              Nomor Rekening / Tujuan
+                              Nomor Rekening / Akun
                             </span>
                             <p
                               className="mono"
@@ -778,7 +790,8 @@ export function CustomerCheckoutClient({
                   <div className="stack-xs">
                     <h2 className="surface-title">2. Unggah Bukti Transfer</h2>
                     <p className="surface-subtitle">
-                      Format JPG, PNG, atau WebP (maksimal 3 MB).
+                      Unggah foto atau tangkapan layar struk transfer (JPG, PNG,
+                      atau WebP, maks. 3 MB).
                     </p>
                   </div>
 
@@ -834,10 +847,10 @@ export function CustomerCheckoutClient({
                           style={{ color: "var(--text-muted)" }}
                         />
                         <strong style={{ fontSize: "var(--text-sm)" }}>
-                          Pilih atau seret gambar bukti transfer ke sini
+                          Pilih atau seret bukti transfer ke sini
                         </strong>
                         <span style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
-                          JPG, PNG, atau WebP · Maks 3 MB
+                          JPG, PNG, atau WebP · Maks. 3 MB
                         </span>
                       </div>
                     )}
@@ -870,7 +883,7 @@ export function CustomerCheckoutClient({
                     <Upload size={16} />
                     <span>
                       {uploading
-                        ? "Mengunggah Bukti..."
+                        ? "Mengirim Bukti..."
                         : "Kirim Bukti Pembayaran"}
                     </span>
                   </button>
@@ -880,6 +893,8 @@ export function CustomerCheckoutClient({
           </div>
         )}
       </main>
+
+      <SiteFooter storeName={storeSettings.storeName} variant="checkout" />
     </div>
   );
 }

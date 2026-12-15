@@ -1,7 +1,7 @@
-import Link from "next/link";
-import { ArrowRight, Lock, ShieldCheck, Timer } from "lucide-react";
+import { CheckCircle2, CreditCard, ShieldCheck } from "lucide-react";
 import { getStoreSettings } from "@/lib/store-settings";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteFooter } from "@/components/site-footer";
 
 export const dynamic = "force-dynamic";
 
@@ -20,21 +20,20 @@ export default async function HomePage() {
           </div>
           <div className="topbar-actions">
             <ThemeToggle />
-            <Link href="/login" className="btn btn-primary btn-sm">
-              <span>Admin Login</span>
-              <ArrowRight size={14} strokeWidth={2} />
-            </Link>
           </div>
         </div>
       </header>
 
       <main className="main-container main-container--checkout">
-        <section className="surface surface-pad stack-lg" style={{ marginTop: "var(--space-6)" }}>
+        <section
+          className="surface surface-pad stack-lg"
+          style={{ marginTop: "var(--space-6)" }}
+        >
           <div className="stack-sm">
             <h1 style={{ fontSize: "var(--text-2xl)" }}>{settings.storeName}</h1>
-            <p style={{ color: "var(--text-secondary)", maxWidth: "60ch" }}>
+            <p style={{ color: "var(--text-secondary)", maxWidth: "58ch" }}>
               {settings.storeTagline ||
-                "Portal tautan pembayaran sementara dengan verifikasi bukti transfer privat dan pembukaan konten produk langsung dari server."}
+                "Halaman pembayaran resmi untuk menyelesaikan pesanan Anda dengan cepat dan nyaman."}
             </p>
           </div>
 
@@ -43,46 +42,79 @@ export default async function HomePage() {
           <div className="health-grid">
             <div className="detail-box stack-xs">
               <div className="row">
-                <Timer size={16} strokeWidth={1.9} />
-                <strong style={{ fontSize: "var(--text-sm)" }}>Masa Berlaku 15 Menit</strong>
+                <CreditCard size={16} strokeWidth={1.9} />
+                <strong style={{ fontSize: "var(--text-sm)" }}>
+                  1. Periksa Rincian
+                </strong>
               </div>
-              <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
-                Setiap tautan pembayaran dikontrol waktu server dan berhenti otomatis saat bukti transfer diterima.
-              </p>
-            </div>
-
-            <div className="detail-box stack-xs">
-              <div className="row">
-                <Lock size={16} strokeWidth={1.9} />
-                <strong style={{ fontSize: "var(--text-sm)" }}>Penyimpanan Bukti Privat</strong>
-              </div>
-              <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
-                Seluruh bukti transfer disimpan pada bucket privat dan hanya diakses melalui Signed URL berumur pendek.
+              <p
+                style={{
+                  fontSize: "var(--text-xs)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                Buka tautan pembayaran dari penjual, lalu cek pesanan, nominal
+                transfer, dan pilihan rekening yang tersedia.
               </p>
             </div>
 
             <div className="detail-box stack-xs">
               <div className="row">
                 <ShieldCheck size={16} strokeWidth={1.9} />
-                <strong style={{ fontSize: "var(--text-sm)" }}>Server-Side Content Lock</strong>
+                <strong style={{ fontSize: "var(--text-sm)" }}>
+                  2. Konfirmasi Bukti
+                </strong>
               </div>
-              <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
-                Konten produk hanya dikirim dari server setelah pembayaran disetujui secara resmi oleh admin.
+              <p
+                style={{
+                  fontSize: "var(--text-xs)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                Kirim foto atau tangkapan layar bukti transfer langsung di
+                halaman pesanan agar segera kami periksa.
+              </p>
+            </div>
+
+            <div className="detail-box stack-xs">
+              <div className="row">
+                <CheckCircle2 size={16} strokeWidth={1.9} />
+                <strong style={{ fontSize: "var(--text-sm)" }}>
+                  3. Terima Pesanan
+                </strong>
+              </div>
+              <p
+                style={{
+                  fontSize: "var(--text-xs)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                Begitu pembayaran terkonfirmasi, pesanan Anda langsung tersedia
+                di halaman yang sama.
               </p>
             </div>
           </div>
 
           <div className="row-between row-wrap">
             <p style={{ fontSize: "var(--text-sm)", color: "var(--text-muted)" }}>
-              Memiliki tautan pembayaran? Buka langsung URL{" "}
-              <span className="mono">/pay/&lt;token&gt;</span> yang dikirimkan oleh penjual.
+              Sudah menerima tautan pesanan? Silakan buka tautan tersebut untuk
+              melanjutkan pembayaran.
             </p>
-            <Link href="/admin" className="btn btn-secondary">
-              Buka Dashboard Admin
-            </Link>
+            {settings.supportContact && (
+              <p
+                style={{
+                  fontSize: "var(--text-sm)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                Bantuan: <strong>{settings.supportContact}</strong>
+              </p>
+            )}
           </div>
         </section>
       </main>
+
+      <SiteFooter storeName={settings.storeName} variant="checkout" />
     </div>
   );
 }

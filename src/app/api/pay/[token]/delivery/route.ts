@@ -57,14 +57,14 @@ export async function GET(
     // Security Invariant #1: Hard server-side lock unless APPROVED
     if (link.status !== "APPROVED") {
       return NextResponse.json(
-        { error: "File produk terkunci hingga pembayaran berstatus APPROVED." },
+        { error: "Berkas pesanan belum dapat diunduh sebelum pembayaran dikonfirmasi." },
         { status: 403, headers: { "Cache-Control": "no-store" } }
       );
     }
 
     if (!link.deliveryFile?.storagePath) {
       return NextResponse.json(
-        { error: "Order ini tidak memiliki lampiran file produk." },
+        { error: "Pesanan ini tidak memiliki lampiran berkas." },
         { status: 404, headers: { "Cache-Control": "no-store" } }
       );
     }
@@ -72,7 +72,7 @@ export async function GET(
     const blob = await readPrivateObjectStream(link.deliveryFile.storagePath);
     if (!blob) {
       return NextResponse.json(
-        { error: "File produk tidak ditemukan di private storage." },
+        { error: "Berkas pesanan sedang tidak tersedia. Hubungi penjual." },
         { status: 404, headers: { "Cache-Control": "no-store" } }
       );
     }

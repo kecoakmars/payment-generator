@@ -121,7 +121,7 @@ const statements = [
   );`,
 
   `INSERT INTO store_settings (id, store_name, store_tagline, theme_id, theme_mode)
-   VALUES ('default', 'PayLink Studio', 'Pembayaran instan & pengiriman produk digital terverifikasi.', 'swiss', 'LIGHT')
+   VALUES ('default', 'PayLink Studio', 'Checkout aman dan cepat untuk setiap pesanan Anda.', 'swiss', 'LIGHT')
    ON CONFLICT (id) DO NOTHING;`,
 ];
 

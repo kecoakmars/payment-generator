@@ -229,13 +229,10 @@ export async function POST(
       buffer: validatedImage.buffer,
       contentType: validatedImage.mimeType,
     });
-  } catch (err) {
+  } catch {
     return NextResponse.json(
       {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Gagal menyimpan bukti transfer ke private storage.",
+        error: "Bukti transfer gagal dikirim. Silakan coba lagi sebentar lagi.",
       },
       { status: 500 }
     );
@@ -254,7 +251,7 @@ export async function POST(
 
         if (!freshMaster || freshMaster.isMaintenance) {
           throw new AtomicUploadAbortError(
-            "Metode pembayaran baru saja masuk mode maintenance. Pilih metode aktif lainnya.",
+            "Metode pembayaran ini sedang tidak tersedia. Silakan pilih metode lain.",
             409
           );
         }

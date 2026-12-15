@@ -73,7 +73,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description:
       settings.storeTagline ||
-      "Temporary Payment Link Generator dengan verifikasi aman & pengiriman produk digital terverifikasi.",
+      "Halaman pembayaran resmi untuk menyelesaikan pesanan Anda dengan aman dan cepat.",
   };
 }
 

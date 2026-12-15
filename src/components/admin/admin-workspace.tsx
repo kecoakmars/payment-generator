@@ -10,6 +10,7 @@ import {
   Palette,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteFooter } from "@/components/site-footer";
 import { GeneratorPanel } from "./generator-panel";
 import { MethodsPanel } from "./methods-panel";
 import { QueuePanel } from "./queue-panel";
@@ -162,6 +163,8 @@ export function AdminWorkspace({
           />
         )}
       </main>
+
+      <SiteFooter storeName={settings.storeName} variant="admin" />
     </div>
   );
 }

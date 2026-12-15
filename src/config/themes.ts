@@ -149,7 +149,7 @@ export interface PublicStoreSettings {
 
 export const DEFAULT_STORE_SETTINGS: PublicStoreSettings = {
   storeName: "PayLink Studio",
-  storeTagline: "Pembayaran instan & pengiriman produk digital terverifikasi.",
+  storeTagline: "Checkout aman dan cepat untuk setiap pesanan Anda.",
   supportContact: null,
   themeId: "swiss",
   themeMode: "LIGHT",
