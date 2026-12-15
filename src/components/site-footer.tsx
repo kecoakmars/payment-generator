@@ -25,7 +25,7 @@ export function SiteFooter({
           </span>
           <span className="trust-badge">
             <ShieldCheck size={13} strokeWidth={2.1} />
-            <span>Berstandar Hukum &bull; 100% Terpercaya</span>
+            <span>Since 2020 &bull; 100% Terpercaya</span>
           </span>
         </div>
 
