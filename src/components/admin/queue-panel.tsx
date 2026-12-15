@@ -4,13 +4,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Clock,
+  Download,
   ExternalLink,
   ImageIcon,
   RefreshCw,
   XCircle,
 } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
-import { formatDateTimeId, formatIdr } from "@/lib/format";
+import {
+  formatDateTimeId,
+  formatFileSize,
+  formatIdr,
+} from "@/lib/format";
 import { VALID_STATUS_FILTERS, type StatusFilter } from "@/lib/state-machine";
 import type { AdminPaymentLinkDTO } from "./types";
 
@@ -565,21 +570,55 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
                   </button>
                 )}
 
-                {/* Admin-only preview of locked delivery content */}
+                {/* Admin-only preview of locked delivery content & private file */}
                 <div className="stack-xs">
                   <strong style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
                     DELIVERY CONTENT (TERKUNCI UNTUK PELANGGAN HINGGA APPROVED)
                   </strong>
-                  <div
-                    className="detail-box mono"
-                    style={{
-                      fontSize: "var(--text-xs)",
-                      whiteSpace: "pre-wrap",
-                      wordBreak: "break-word",
-                    }}
-                  >
-                    {selectedLink.deliveryContent}
-                  </div>
+
+                  {selectedLink.deliveryFile && (
+                    <div className="detail-box row-between row-wrap">
+                      <div style={{ minWidth: 0 }}>
+                        <strong
+                          style={{
+                            fontSize: "var(--text-sm)",
+                            wordBreak: "break-all",
+                          }}
+                        >
+                          {selectedLink.deliveryFile.fileName}
+                        </strong>
+                        <p
+                          className="mono"
+                          style={{
+                            fontSize: "var(--text-xs)",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {formatFileSize(selectedLink.deliveryFile.size)} · Private File
+                        </p>
+                      </div>
+                      <a
+                        href={`/api/admin/payment-links/${selectedLink.id}/delivery-file`}
+                        className="btn btn-secondary btn-sm"
+                      >
+                        <Download size={13} />
+                        <span>Unduh File</span>
+                      </a>
+                    </div>
+                  )}
+
+                  {selectedLink.deliveryContent && (
+                    <div
+                      className="detail-box mono"
+                      style={{
+                        fontSize: "var(--text-xs)",
+                        whiteSpace: "pre-wrap",
+                        wordBreak: "break-word",
+                      }}
+                    >
+                      {selectedLink.deliveryContent}
+                    </div>
+                  )}
                 </div>
               </div>
             </section>

@@ -80,6 +80,7 @@ const statements = [
     price INTEGER NOT NULL CHECK (price > 0),
     tnc TEXT NOT NULL,
     delivery_content TEXT NOT NULL,
+    delivery_file JSONB,
     allowed_method_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
     custom_manual_methods JSONB,
     status payment_link_status NOT NULL DEFAULT 'PENDING',
@@ -88,6 +89,8 @@ const statements = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );`,
+
+  `ALTER TABLE payment_links ADD COLUMN IF NOT EXISTS delivery_file JSONB;`,
 
   `CREATE INDEX IF NOT EXISTS payment_links_token_idx ON payment_links (token);`,
   `CREATE INDEX IF NOT EXISTS payment_links_status_idx ON payment_links (status);`,

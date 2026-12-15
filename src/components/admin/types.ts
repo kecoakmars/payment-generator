@@ -42,6 +42,11 @@ export interface AdminPaymentLinkDTO {
   price: number;
   tnc: string;
   deliveryContent: string;
+  deliveryFile: {
+    fileName: string;
+    contentType: string;
+    size: number;
+  } | null;
   allowedMethodIds: string[];
   customManualMethods: CustomManualMethod[] | null;
   status: PaymentLinkStatus;

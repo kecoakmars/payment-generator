@@ -63,14 +63,23 @@ interface CustomerBasePayload {
   } | null;
 }
 
+export interface CustomerDeliveryFileInfo {
+  fileName: string;
+  contentType: string;
+  size: number;
+  downloadUrl: string;
+}
+
 export interface CustomerApprovedPayload extends CustomerBasePayload {
   status: "APPROVED";
   deliveryContent: string;
+  deliveryFile: CustomerDeliveryFileInfo | null;
 }
 
 export interface CustomerLockedPayload extends CustomerBasePayload {
   status: Exclude<PaymentLinkStatus, "APPROVED">;
   deliveryContent?: never;
+  deliveryFile?: never;
 }
 
 export type CustomerPaymentLinkPayload =
@@ -86,7 +95,7 @@ export function isValidTokenFormat(token: string): boolean {
 /**
  * Pure serializer enforcing Security Invariant #1 (Zero Data Leakage) and
  * Security Invariant #2 (Server-Side Authority).
- * NEVER attaches `deliveryContent` unless status === 'APPROVED'.
+ * NEVER attaches `deliveryContent` or `deliveryFile` unless status === 'APPROVED'.
  */
 export function buildCustomerLinkPayload(params: {
   link: PaymentLinkRecord;
@@ -124,6 +133,14 @@ export function buildCustomerLinkPayload(params: {
       ...base,
       status: "APPROVED",
       deliveryContent: link.deliveryContent,
+      deliveryFile: link.deliveryFile
+        ? {
+            fileName: link.deliveryFile.fileName,
+            contentType: link.deliveryFile.contentType,
+            size: link.deliveryFile.size,
+            downloadUrl: `/api/pay/${link.token}/delivery`,
+          }
+        : null,
     };
   }
 

@@ -28,6 +28,11 @@ import {
   verifySignedMediaParams,
 } from "@/lib/signed-media";
 import { getVercelBlobConfig } from "@/lib/env";
+import {
+  MAX_DELIVERY_FILE_BYTES,
+  sanitizeDeliveryFileName,
+  validateDeliveryFileBuffer,
+} from "@/lib/delivery-validation";
 import type {
   PaymentLinkRecord,
   PaymentLinkStatus,
@@ -35,6 +40,12 @@ import type {
 } from "@/db/schema";
 
 const SECRET_DELIVERY = "TOP-SECRET-LICENSE-KEY-9999-UNLOCKED-ONLY-ON-APPROVED";
+const SECRET_DELIVERY_FILE = {
+  storagePath: "deliveries/secret-asset-uuid.pdf",
+  fileName: "Panduan-Rahasia-Pro.pdf",
+  contentType: "application/pdf",
+  size: 204800,
+};
 
 function makeLinkRecord(
   overrides: Partial<PaymentLinkRecord> = {}
@@ -49,6 +60,7 @@ function makeLinkRecord(
     price: 150000,
     tnc: "Syarat & Ketentuan",
     deliveryContent: SECRET_DELIVERY,
+    deliveryFile: SECRET_DELIVERY_FILE,
     allowedMethodIds: [],
     customManualMethods: null,
     status: "PENDING",
@@ -99,12 +111,16 @@ describe("Invariant #1 — Zero Data Leakage (delivery_content)", () => {
       });
 
       expect("deliveryContent" in payload).toBe(false);
+      expect("deliveryFile" in payload).toBe(false);
       expect(JSON.stringify(payload)).not.toContain(SECRET_DELIVERY);
       expect(JSON.stringify(payload)).not.toContain("deliveryContent");
+      expect(JSON.stringify(payload)).not.toContain("deliveryFile");
+      expect(JSON.stringify(payload)).not.toContain(SECRET_DELIVERY_FILE.fileName);
+      expect(JSON.stringify(payload)).not.toContain(SECRET_DELIVERY_FILE.storagePath);
     });
   }
 
-  it("exclusively unlocks deliveryContent when status is APPROVED", () => {
+  it("exclusively unlocks deliveryContent and deliveryFile download URL when status is APPROVED", () => {
     const link = makeLinkRecord({ status: "APPROVED" });
     const payload = buildCustomerLinkPayload({
       link,
@@ -117,6 +133,14 @@ describe("Invariant #1 — Zero Data Leakage (delivery_content)", () => {
     expect(payload.status).toBe("APPROVED");
     if (payload.status === "APPROVED") {
       expect(payload.deliveryContent).toBe(SECRET_DELIVERY);
+      expect(payload.deliveryFile).toEqual({
+        fileName: SECRET_DELIVERY_FILE.fileName,
+        contentType: SECRET_DELIVERY_FILE.contentType,
+        size: SECRET_DELIVERY_FILE.size,
+        downloadUrl: `/api/pay/${link.token}/delivery`,
+      });
+      // Even when APPROVED, raw storagePath is never exposed to client
+      expect(JSON.stringify(payload)).not.toContain(SECRET_DELIVERY_FILE.storagePath);
     }
   });
 });
@@ -491,4 +515,49 @@ describe("Invariant #3 — Private Vercel Blob HMAC Signed Media URLs", () => {
     delete process.env.BLOB_READ_WRITE_TOKEN;
   });
 });
+
+describe("Delivery File Validation — Private Digital Product Uploads", () => {
+  it("accepts genuine PDF, ZIP, and safe TXT delivery files", () => {
+    const pdf = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n");
+    const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00]);
+    const txt = Buffer.from("License Key: ABCD-1234-EFGH");
+
+    expect(validateDeliveryFileBuffer(pdf, "ebook.pdf")).toMatchObject({
+      ok: true,
+      extension: "pdf",
+      contentType: "application/pdf",
+    });
+    expect(validateDeliveryFileBuffer(zip, "bundle.zip")).toMatchObject({
+      ok: true,
+      extension: "zip",
+      contentType: "application/zip",
+    });
+    expect(validateDeliveryFileBuffer(txt, "license.txt")).toMatchObject({
+      ok: true,
+      extension: "txt",
+    });
+  });
+
+  it("rejects HTML, SVG, executables, spoofed PDFs, script-in-txt, and >4 MB files", () => {
+    const html = Buffer.from("<!DOCTYPE html><script>alert(1)</script>");
+    const fakePdf = Buffer.from("This is not really a PDF file");
+    const xssTxt = Buffer.from("<script>alert(1)</script>");
+    const oversized = Buffer.alloc(MAX_DELIVERY_FILE_BYTES + 1);
+    oversized.write("%PDF-1.7");
+
+    expect(validateDeliveryFileBuffer(html, "page.html").ok).toBe(false);
+    expect(validateDeliveryFileBuffer(html, "icon.svg").ok).toBe(false);
+    expect(validateDeliveryFileBuffer(html, "malware.exe").ok).toBe(false);
+    expect(validateDeliveryFileBuffer(fakePdf, "fake.pdf").ok).toBe(false);
+    expect(validateDeliveryFileBuffer(xssTxt, "notes.txt").ok).toBe(false);
+    expect(validateDeliveryFileBuffer(oversized, "huge.pdf").ok).toBe(false);
+  });
+
+  it("sanitizes path traversal and unsafe characters in delivery filenames", () => {
+    expect(sanitizeDeliveryFileName("../../evil/my:file*.pdf")).toBe(
+      "myfile.pdf"
+    );
+  });
+});
+
 

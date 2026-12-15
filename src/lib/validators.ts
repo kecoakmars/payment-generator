@@ -124,8 +124,9 @@ export const createPaymentLinkSchema = z.object({
   deliveryContent: z
     .string()
     .trim()
-    .min(1, "Konten pengiriman (delivery content) wajib diisi.")
-    .max(20000, "Konten pengiriman maksimal 20000 karakter."),
+    .max(20000, "Konten pengiriman maksimal 20000 karakter.")
+    .optional()
+    .default(""),
   allowedMethodIds: z
     .array(z.string().uuid("ID metode pembayaran tidak valid."))
     .max(30)

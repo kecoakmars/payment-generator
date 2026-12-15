@@ -62,6 +62,13 @@ export interface MethodSnapshot {
   capturedAt: string;
 }
 
+export interface DeliveryFileMetadata {
+  storagePath: string;
+  fileName: string;
+  contentType: string;
+  size: number;
+}
+
 export const paymentMethods = pgTable("payment_methods", {
   id: uuid("id").defaultRandom().primaryKey(),
   category: paymentMethodCategoryEnum("category").notNull(),
@@ -90,6 +97,7 @@ export const paymentLinks = pgTable(
     price: integer("price").notNull(),
     tnc: text("tnc").notNull(),
     deliveryContent: text("delivery_content").notNull(),
+    deliveryFile: jsonb("delivery_file").$type<DeliveryFileMetadata | null>(),
     allowedMethodIds: jsonb("allowed_method_ids")
       .$type<string[]>()
       .notNull()

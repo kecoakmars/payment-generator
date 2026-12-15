@@ -64,8 +64,7 @@ async function ensureSupabasePrivateBucket(): Promise<{
     if (existing.public) {
       await client.storage.updateBucket(bucket, {
         public: false,
-        fileSizeLimit: 3 * 1024 * 1024,
-        allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+        fileSizeLimit: 4 * 1024 * 1024,
       });
     }
     supabaseBucketEnsured = true;
@@ -74,8 +73,7 @@ async function ensureSupabasePrivateBucket(): Promise<{
 
   const { error: createErr } = await client.storage.createBucket(bucket, {
     public: false,
-    fileSizeLimit: 3 * 1024 * 1024,
-    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+    fileSizeLimit: 4 * 1024 * 1024,
   });
 
   if (
@@ -100,7 +98,7 @@ async function ensureSupabasePrivateBucket(): Promise<{
 export async function uploadPrivateObject(params: {
   storagePath: string;
   buffer: Buffer;
-  contentType: "image/jpeg" | "image/png" | "image/webp";
+  contentType: string;
 }): Promise<string> {
   const provider = getActiveStorageProvider();
 
@@ -203,6 +201,39 @@ export async function readPrivateBlobStream(storagePath: string): Promise<{
     contentType: result.blob.contentType || "application/octet-stream",
     size: result.blob.size,
   };
+}
+
+/**
+ * Provider-agnostic private object stream reader (used for server-verified
+ * digital product delivery downloads once status === 'APPROVED').
+ */
+export async function readPrivateObjectStream(storagePath: string): Promise<{
+  stream: ReadableStream<Uint8Array>;
+  contentType: string;
+  size: number;
+} | null> {
+  const provider = getActiveStorageProvider();
+
+  if (provider === "vercel-blob") {
+    return readPrivateBlobStream(storagePath);
+  }
+
+  if (provider === "supabase") {
+    const { client, bucket } = await ensureSupabasePrivateBucket();
+    const { data, error } = await client.storage
+      .from(bucket)
+      .download(storagePath);
+    if (error || !data) {
+      return null;
+    }
+    return {
+      stream: data.stream() as ReadableStream<Uint8Array>,
+      contentType: data.type || "application/octet-stream",
+      size: data.size,
+    };
+  }
+
+  return null;
 }
 
 /**

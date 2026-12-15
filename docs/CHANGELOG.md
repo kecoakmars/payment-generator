@@ -2,6 +2,14 @@
 
 Historis pengerjaan **Temporary Payment Link Generator** secara berurutan dari Modul 1 hingga Modul 4 dan audit verifikasi akhir.
 
+## [1.2.0] — Opsi Delivery Content Berupa File Privat (+ OIDC Vercel Blob)
+
+- Menambahkan kolom `delivery_file` (JSONB nullable) pada `payment_links` lengkap dengan auto-migrasi idempoten (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) di `scripts/db-bootstrap.mjs`.
+- Menambahkan validator file produk digital sisi server (`src/lib/delivery-validation.ts`, maks 4 MB, validasi magic bytes, tolak HTML/SVG/executable, sanitasi nama file).
+- Mendukung 3 mode pengiriman di Admin Generator (`Teks / Link`, `File Privat`, `Teks + File`) melalui `POST /api/admin/payment-links` (`multipart/form-data` & JSON) ke Private Object Storage dengan rollback otomatis bila insert DB gagal.
+- Menambahkan endpoint unduhan terkunci server-side `GET /api/pay/[token]/delivery` (strictly hanya terbuka bila `status === 'APPROVED'`, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`) dan endpoint pratinjau admin `GET /api/admin/payment-links/[id]/delivery-file`.
+- Mendukung deteksi otomatis **Vercel Blob OIDC (`BLOB_STORE_ID`)** di samping `BLOB_READ_WRITE_TOKEN`.
+
 ## [1.1.0] — Dukungan Utama Vercel Blob (Private Store) + Signed Media HMAC
 
 - Menambahkan dukungan utama **Vercel Blob Private Store** (`@vercel/blob` dengan `access: "private"`) pada `src/lib/storage.ts` dan deteksi otomatis `BLOB_READ_WRITE_TOKEN` di `src/lib/env.ts` (tetap mempertahankan fallback otomatis ke Supabase Storage Private Bucket).

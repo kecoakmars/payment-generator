@@ -1,18 +1,31 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
+  FileText,
+  FileUp,
   Link2,
   Plus,
   Trash2,
   Wrench,
+  X,
 } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
-import { formatDateTimeId, formatIdr } from "@/lib/format";
+import {
+  formatDateTimeId,
+  formatFileSize,
+  formatIdr,
+} from "@/lib/format";
+import {
+  DELIVERY_FILE_ACCEPT_ATTR,
+  MAX_DELIVERY_FILE_BYTES,
+} from "@/lib/delivery-validation";
 import type { AdminPaymentMethodDTO } from "./types";
+
+type DeliveryMode = "text" | "file" | "both";
 
 interface ManualMethodDraft {
   draftId: string;
@@ -48,7 +61,10 @@ export function GeneratorPanel({
   const [tnc, setTnc] = useState(
     "Pembayaran bersifat final setelah konten digital berhasil dibuka. Pastikan nominal transfer sesuai."
   );
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>("text");
   const [deliveryContent, setDeliveryContent] = useState("");
+  const [deliveryFile, setDeliveryFile] = useState<File | null>(null);
+  const deliveryFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     methods.filter((m) => !m.isMaintenance).map((m) => m.id)
@@ -161,6 +177,21 @@ export function GeneratorPanel({
     setManualMethods((prev) => prev.filter((item) => item.draftId !== draftId));
   }
 
+  function handleSelectDeliveryFile(file: File | null) {
+    setError(null);
+    if (!file) {
+      setDeliveryFile(null);
+      return;
+    }
+    if (file.size > MAX_DELIVERY_FILE_BYTES) {
+      setError(
+        "Ukuran file produk maksimal 4 MB. Untuk file lebih besar, gunakan link eksternal pada mode Teks."
+      );
+      return;
+    }
+    setDeliveryFile(file);
+  }
+
   async function handleGenerateLink(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
@@ -173,29 +204,66 @@ export function GeneratorPanel({
       return;
     }
 
+    const effectiveText =
+      deliveryMode === "file" ? "" : deliveryContent.trim();
+    const effectiveFile = deliveryMode === "text" ? null : deliveryFile;
+
+    if (deliveryMode === "text" && !effectiveText) {
+      setError("Isi Delivery Content berupa teks/link terlebih dahulu.");
+      return;
+    }
+    if (deliveryMode === "file" && !effectiveFile) {
+      setError("Unggah file produk privat terlebih dahulu.");
+      return;
+    }
+    if (deliveryMode === "both" && !effectiveText && !effectiveFile) {
+      setError("Isi teks/link atau unggah file produk privat terlebih dahulu.");
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const res = await fetch("/api/admin/payment-links", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productName,
-          productType,
-          description,
-          price: Number(price),
-          tnc,
-          deliveryContent,
-          allowedMethodIds: selectedIds,
-          customManualMethods: manualMethods.map(
-            ({ category, providerName, accountNumber, accountName }) => ({
-              category,
-              providerName,
-              accountNumber,
-              accountName,
-            })
-          ),
-        }),
-      });
+      const customPayload = manualMethods.map(
+        ({ category, providerName, accountNumber, accountName }) => ({
+          category,
+          providerName,
+          accountNumber,
+          accountName,
+        })
+      );
+
+      let res: Response;
+      if (effectiveFile) {
+        const fd = new FormData();
+        fd.append("productName", productName);
+        fd.append("productType", productType);
+        fd.append("description", description);
+        fd.append("price", String(Number(price)));
+        fd.append("tnc", tnc);
+        fd.append("deliveryContent", effectiveText);
+        fd.append("allowedMethodIds", JSON.stringify(selectedIds));
+        fd.append("customManualMethods", JSON.stringify(customPayload));
+        fd.append("deliveryFile", effectiveFile);
+        res = await fetch("/api/admin/payment-links", {
+          method: "POST",
+          body: fd,
+        });
+      } else {
+        res = await fetch("/api/admin/payment-links", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            productName,
+            productType,
+            description,
+            price: Number(price),
+            tnc,
+            deliveryContent: effectiveText,
+            allowedMethodIds: selectedIds,
+            customManualMethods: customPayload,
+          }),
+        });
+      }
 
       const data = (await res.json().catch(() => ({}))) as {
         link?: {
@@ -224,6 +292,10 @@ export function GeneratorPanel({
       setDescription("");
       setPrice("");
       setDeliveryContent("");
+      setDeliveryFile(null);
+      if (deliveryFileInputRef.current) {
+        deliveryFileInputRef.current.value = "";
+      }
       setManualMethods([]);
       onLinkCreated();
     } catch {
@@ -390,19 +462,152 @@ export function GeneratorPanel({
             </div>
 
             <div className="field">
-              <label htmlFor="gen-delivery" className="field-label">
+              <div className="field-label">
                 <span>Delivery Content (Terkunci Server-Side)</span>
-                <span className="field-hint">Link unduhan, lisensi, atau instruksi</span>
-              </label>
-              <textarea
-                id="gen-delivery"
-                className="textarea mono"
-                style={{ minHeight: 110 }}
-                value={deliveryContent}
-                onChange={(e) => setDeliveryContent(e.target.value)}
-                placeholder="https://drive.example.com/file-terkunci&#10;License Key: XXXX-YYYY-ZZZZ"
-                required
-              />
+                <span className="field-hint">Teks/link, file privat, atau keduanya</span>
+              </div>
+
+              <div className="row-wrap" role="tablist" aria-label="Tipe Delivery Content">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={deliveryMode === "text"}
+                  className={`btn btn-sm ${
+                    deliveryMode === "text" ? "btn-primary" : "btn-secondary"
+                  }`}
+                  onClick={() => setDeliveryMode("text")}
+                >
+                  <FileText size={13} />
+                  <span>Teks / Link</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={deliveryMode === "file"}
+                  className={`btn btn-sm ${
+                    deliveryMode === "file" ? "btn-primary" : "btn-secondary"
+                  }`}
+                  onClick={() => setDeliveryMode("file")}
+                >
+                  <FileUp size={13} />
+                  <span>File Privat</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={deliveryMode === "both"}
+                  className={`btn btn-sm ${
+                    deliveryMode === "both" ? "btn-primary" : "btn-secondary"
+                  }`}
+                  onClick={() => setDeliveryMode("both")}
+                >
+                  <Plus size={13} />
+                  <span>Teks + File</span>
+                </button>
+              </div>
+
+              {(deliveryMode === "file" || deliveryMode === "both") && (
+                <div className="detail-box stack-xs">
+                  <input
+                    ref={deliveryFileInputRef}
+                    id="gen-delivery-file"
+                    type="file"
+                    accept={DELIVERY_FILE_ACCEPT_ATTR}
+                    className="sr-only"
+                    onChange={(e) =>
+                      handleSelectDeliveryFile(e.target.files?.[0] ?? null)
+                    }
+                  />
+
+                  {deliveryFile ? (
+                    <div className="row-between row-wrap">
+                      <div style={{ minWidth: 0 }}>
+                        <strong
+                          style={{
+                            fontSize: "var(--text-sm)",
+                            wordBreak: "break-all",
+                          }}
+                        >
+                          {deliveryFile.name}
+                        </strong>
+                        <p
+                          className="mono"
+                          style={{
+                            fontSize: "var(--text-xs)",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {formatFileSize(deliveryFile.size)} · Tersimpan di Private Storage
+                        </p>
+                      </div>
+                      <div className="row">
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => deliveryFileInputRef.current?.click()}
+                        >
+                          Ganti File
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-icon"
+                          aria-label="Hapus file produk"
+                          onClick={() => {
+                            setDeliveryFile(null);
+                            if (deliveryFileInputRef.current) {
+                              deliveryFileInputRef.current.value = "";
+                            }
+                          }}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="dropzone"
+                      style={{ width: "100%" }}
+                      onClick={() => deliveryFileInputRef.current?.click()}
+                    >
+                      <div className="stack-xs" style={{ alignItems: "center" }}>
+                        <FileUp
+                          size={20}
+                          strokeWidth={1.8}
+                          style={{ color: "var(--text-muted)" }}
+                        />
+                        <strong style={{ fontSize: "var(--text-sm)" }}>
+                          Pilih File Produk Digital (Maks 4 MB)
+                        </strong>
+                        <span
+                          style={{
+                            fontSize: "var(--text-xs)",
+                            color: "var(--text-muted)",
+                          }}
+                        >
+                          PDF, ZIP, RAR, 7Z, DOCX, XLSX, PPTX, JPG, PNG, WebP, TXT, CSV, JSON, MD, MP3, WAV
+                        </span>
+                      </div>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {(deliveryMode === "text" || deliveryMode === "both") && (
+                <textarea
+                  id="gen-delivery"
+                  className="textarea mono"
+                  style={{ minHeight: 110 }}
+                  value={deliveryContent}
+                  onChange={(e) => setDeliveryContent(e.target.value)}
+                  placeholder={
+                    deliveryMode === "both"
+                      ? "Opsional: catatan tambahan, password arsip, atau license key..."
+                      : "https://drive.example.com/file-terkunci\nLicense Key: XXXX-YYYY-ZZZZ"
+                  }
+                  required={deliveryMode === "text"}
+                />
+              )}
             </div>
           </div>
         </section>

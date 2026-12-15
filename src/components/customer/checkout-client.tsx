@@ -5,6 +5,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Download,
+  FileText,
   Lock,
   ShieldCheck,
   Upload,
@@ -16,6 +18,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import {
   formatCountdown,
   formatDateTimeId,
+  formatFileSize,
   formatIdr,
 } from "@/lib/format";
 import type { PublicStoreSettings } from "@/config/themes";
@@ -260,19 +263,59 @@ export function CustomerCheckoutClient({
               <span className="badge badge--APPROVED">APPROVED</span>
             </div>
 
-            <div className="stack-xs">
-              <div className="row-between row-wrap">
-                <strong style={{ fontSize: "var(--text-sm)" }}>
-                  Konten Produk / Pengiriman
-                </strong>
-                <CopyButton
-                  value={data.deliveryContent}
-                  label="Salin Konten"
-                  variant="primary"
-                />
+            {data.deliveryFile && (
+              <div className="detail-box row-between row-wrap">
+                <div className="row" style={{ minWidth: 0 }}>
+                  <FileText
+                    size={20}
+                    strokeWidth={1.9}
+                    style={{ color: "var(--accent)", flexShrink: 0 }}
+                  />
+                  <div style={{ minWidth: 0 }}>
+                    <strong
+                      style={{
+                        fontSize: "var(--text-sm)",
+                        wordBreak: "break-all",
+                      }}
+                    >
+                      {data.deliveryFile.fileName}
+                    </strong>
+                    <p
+                      className="mono"
+                      style={{
+                        fontSize: "var(--text-xs)",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      {formatFileSize(data.deliveryFile.size)} · Siap diunduh
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={data.deliveryFile.downloadUrl}
+                  className="btn btn-primary"
+                >
+                  <Download size={15} />
+                  <span>Unduh File Produk</span>
+                </a>
               </div>
-              <div className="delivery-box">{data.deliveryContent}</div>
-            </div>
+            )}
+
+            {data.deliveryContent && (
+              <div className="stack-xs">
+                <div className="row-between row-wrap">
+                  <strong style={{ fontSize: "var(--text-sm)" }}>
+                    Konten Produk / Pengiriman
+                  </strong>
+                  <CopyButton
+                    value={data.deliveryContent}
+                    label="Salin Konten"
+                    variant="primary"
+                  />
+                </div>
+                <div className="delivery-box">{data.deliveryContent}</div>
+              </div>
+            )}
 
             <hr className="divider" />
 

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { and, desc, eq, inArray, lt } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { NextResponse } from "next/server";
@@ -7,6 +8,7 @@ import {
   paymentMethods,
   paymentProofs,
   type CustomManualMethod,
+  type DeliveryFileMetadata,
   type PaymentLinkStatus,
   type PaymentProofRecord,
 } from "@/db/schema";
@@ -17,6 +19,8 @@ import {
   hasAtLeastOneActiveMethod,
 } from "@/lib/validators";
 import { VALID_STATUS_FILTERS, type StatusFilter } from "@/lib/state-machine";
+import { validateUploadedDeliveryFile } from "@/lib/delivery-validation";
+import { deletePrivateObject, uploadPrivateObject } from "@/lib/storage";
 
 /**
  * Module 4: List payment_links filterable by status, joined with payment_proofs
@@ -30,9 +34,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const rawStatus = (searchParams.get("status") || "ALL").toUpperCase();
 
-  if (
-    !(VALID_STATUS_FILTERS as readonly string[]).includes(rawStatus)
-  ) {
+  if (!(VALID_STATUS_FILTERS as readonly string[]).includes(rawStatus)) {
     return NextResponse.json(
       { error: "Filter status tidak valid." },
       { status: 400 }
@@ -96,6 +98,13 @@ export async function GET(request: Request) {
       price: link.price,
       tnc: link.tnc,
       deliveryContent: link.deliveryContent,
+      deliveryFile: link.deliveryFile
+        ? {
+            fileName: link.deliveryFile.fileName,
+            contentType: link.deliveryFile.contentType,
+            size: link.deliveryFile.size,
+          }
+        : null,
       allowedMethodIds: link.allowedMethodIds,
       customManualMethods: link.customManualMethods,
       status: link.status,
@@ -138,6 +147,8 @@ export async function GET(request: Request) {
 
 /**
  * Module 2: Create a temporary payment link.
+ * Supports text deliveryContent, private downloadable deliveryFile (uploaded
+ * via multipart/form-data to Private Storage), or both.
  * Enforces server-side rule: at least ONE selected method (live master method
  * with isMaintenance === false, OR customManualMethods) must be ACTIVE.
  */
@@ -145,17 +156,61 @@ export async function POST(request: Request) {
   const auth = await requireAdminApi();
   if (!auth.ok) return auth.response;
 
-  let body: unknown;
+  const contentType = request.headers.get("content-type") || "";
+  let rawPayload: Record<string, unknown>;
+  let rawDeliveryFile: File | null = null;
+
   try {
-    body = await request.json();
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      const maybeFile = formData.get("deliveryFile");
+      if (maybeFile instanceof File && maybeFile.size > 0) {
+        rawDeliveryFile = maybeFile;
+      }
+
+      const rawAllowed = String(formData.get("allowedMethodIds") ?? "[]");
+      const rawCustom = String(formData.get("customManualMethods") ?? "[]");
+
+      let parsedAllowed: unknown = [];
+      let parsedCustom: unknown = [];
+      try {
+        parsedAllowed = JSON.parse(rawAllowed);
+      } catch {
+        return NextResponse.json(
+          { error: "Format allowedMethodIds tidak valid." },
+          { status: 400 }
+        );
+      }
+      try {
+        parsedCustom = rawCustom ? JSON.parse(rawCustom) : [];
+      } catch {
+        return NextResponse.json(
+          { error: "Format customManualMethods tidak valid." },
+          { status: 400 }
+        );
+      }
+
+      rawPayload = {
+        productName: String(formData.get("productName") ?? ""),
+        productType: String(formData.get("productType") ?? ""),
+        description: String(formData.get("description") ?? ""),
+        price: formData.get("price"),
+        tnc: String(formData.get("tnc") ?? ""),
+        deliveryContent: String(formData.get("deliveryContent") ?? ""),
+        allowedMethodIds: parsedAllowed,
+        customManualMethods: parsedCustom,
+      };
+    } else {
+      rawPayload = (await request.json()) as Record<string, unknown>;
+    }
   } catch {
     return NextResponse.json(
-      { error: "Payload JSON tidak valid." },
+      { error: "Payload request tidak valid." },
       { status: 400 }
     );
   }
 
-  const parsed = createPaymentLinkSchema.safeParse(body);
+  const parsed = createPaymentLinkSchema.safeParse(rawPayload);
   if (!parsed.success) {
     return NextResponse.json(
       {
@@ -167,6 +222,30 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+
+  if (!data.deliveryContent.trim() && !rawDeliveryFile) {
+    return NextResponse.json(
+      {
+        error:
+          "Wajib mengisi Delivery Content berupa teks/link atau mengunggah file produk privat.",
+      },
+      { status: 400 }
+    );
+  }
+
+  let validatedDeliveryFile: Awaited<
+    ReturnType<typeof validateUploadedDeliveryFile>
+  > | null = null;
+  if (rawDeliveryFile) {
+    validatedDeliveryFile = await validateUploadedDeliveryFile(rawDeliveryFile);
+    if (!validatedDeliveryFile.ok) {
+      return NextResponse.json(
+        { error: validatedDeliveryFile.error },
+        { status: 400 }
+      );
+    }
+  }
+
   const uniqueMethodIds = Array.from(new Set(data.allowedMethodIds));
 
   const customMethods: CustomManualMethod[] = (
@@ -178,6 +257,8 @@ export async function POST(request: Request) {
     accountNumber: m.accountNumber,
     accountName: m.accountName,
   }));
+
+  let uploadedDeliveryPath: string | null = null;
 
   try {
     const db = getDb();
@@ -208,6 +289,22 @@ export async function POST(request: Request) {
       );
     }
 
+    let deliveryFileMeta: DeliveryFileMetadata | null = null;
+    if (validatedDeliveryFile && validatedDeliveryFile.ok) {
+      const storagePath = `deliveries/${crypto.randomUUID()}.${validatedDeliveryFile.extension}`;
+      uploadedDeliveryPath = await uploadPrivateObject({
+        storagePath,
+        buffer: validatedDeliveryFile.buffer,
+        contentType: validatedDeliveryFile.contentType,
+      });
+      deliveryFileMeta = {
+        storagePath: uploadedDeliveryPath,
+        fileName: validatedDeliveryFile.fileName,
+        contentType: validatedDeliveryFile.contentType,
+        size: validatedDeliveryFile.size,
+      };
+    }
+
     const validMasterIds = liveSelectedMasterMethods.map((m) => m.id);
     const serverNow = new Date();
     const expiresAt = computeExpiryFromNow(serverNow);
@@ -224,6 +321,7 @@ export async function POST(request: Request) {
         price: data.price,
         tnc: data.tnc,
         deliveryContent: data.deliveryContent,
+        deliveryFile: deliveryFileMeta,
         allowedMethodIds: validMasterIds,
         customManualMethods: customMethods.length > 0 ? customMethods : null,
         status: "PENDING",
@@ -243,6 +341,9 @@ export async function POST(request: Request) {
       });
 
     if (!created) {
+      if (uploadedDeliveryPath) {
+        await deletePrivateObject(uploadedDeliveryPath);
+      }
       return NextResponse.json(
         { error: "Gagal membuat tautan pembayaran." },
         { status: 500 }
@@ -257,6 +358,9 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (err) {
+    if (uploadedDeliveryPath) {
+      await deletePrivateObject(uploadedDeliveryPath);
+    }
     return NextResponse.json(
       {
         error:

@@ -29,3 +29,10 @@ export const PAYMENT_LINK_TTL_MS = PAYMENT_LINK_TTL_MINUTES * 60 * 1000;
 export function computeExpiryFromNow(now: Date = new Date()): Date {
   return new Date(now.getTime() + PAYMENT_LINK_TTL_MS);
 }
+
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
