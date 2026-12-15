@@ -62,7 +62,12 @@ export interface AdminStoreSettingsDTO {
 
 export interface AdminHealthDTO {
   database: { ok: boolean; error?: string };
-  storage: { ok: boolean; bucket: string; error?: string };
+  storage: {
+    ok: boolean;
+    provider?: "vercel-blob" | "supabase" | null;
+    bucket: string;
+    error?: string;
+  };
   redis: { ok: boolean; mode: "upstash" | "memory-fallback" };
   auth: { ok: boolean };
 }

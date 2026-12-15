@@ -1,5 +1,12 @@
+import { del, get as getBlob, list as listBlobs, put } from "@vercel/blob";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { getSupabaseConfig } from "@/lib/env";
+import {
+  getActiveStorageProvider,
+  getSupabaseConfig,
+  getVercelBlobConfig,
+  type StorageProvider,
+} from "@/lib/env";
+import { createSignedMediaPath } from "@/lib/signed-media";
 
 export class StorageConfigurationError extends Error {
   constructor(message = "Private object storage is not configured.") {
@@ -8,19 +15,19 @@ export class StorageConfigurationError extends Error {
   }
 }
 
-let cachedClient: SupabaseClient | null = null;
-let bucketEnsured = false;
+let cachedSupabaseClient: SupabaseClient | null = null;
+let supabaseBucketEnsured = false;
 
-function getStorageClient(): { client: SupabaseClient; bucket: string } {
+function getSupabaseStorageClient(): { client: SupabaseClient; bucket: string } {
   const cfg = getSupabaseConfig();
   if (!cfg) {
     throw new StorageConfigurationError(
-      "Missing SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) and SUPABASE_SERVICE_ROLE_KEY."
+      "Missing BLOB_READ_WRITE_TOKEN (Vercel Blob) or SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY."
     );
   }
 
-  if (!cachedClient) {
-    cachedClient = createClient(cfg.url, cfg.serviceRoleKey, {
+  if (!cachedSupabaseClient) {
+    cachedSupabaseClient = createClient(cfg.url, cfg.serviceRoleKey, {
       auth: {
         persistSession: false,
         autoRefreshToken: false,
@@ -28,20 +35,16 @@ function getStorageClient(): { client: SupabaseClient; bucket: string } {
     });
   }
 
-  return { client: cachedClient, bucket: cfg.bucket };
+  return { client: cachedSupabaseClient, bucket: cfg.bucket };
 }
 
-/**
- * Ensures the Private bucket exists automatically on first use (zero manual setup).
- * Strictly enforces public: false.
- */
-async function ensurePrivateBucketExists(): Promise<{
+async function ensureSupabasePrivateBucket(): Promise<{
   client: SupabaseClient;
   bucket: string;
 }> {
-  const { client, bucket } = getStorageClient();
+  const { client, bucket } = getSupabaseStorageClient();
 
-  if (bucketEnsured) {
+  if (supabaseBucketEnsured) {
     return { client, bucket };
   }
 
@@ -57,7 +60,7 @@ async function ensurePrivateBucketExists(): Promise<{
         allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
       });
     }
-    bucketEnsured = true;
+    supabaseBucketEnsured = true;
     return { client, bucket };
   }
 
@@ -76,38 +79,59 @@ async function ensurePrivateBucketExists(): Promise<{
     );
   }
 
-  bucketEnsured = true;
+  supabaseBucketEnsured = true;
   return { client, bucket };
 }
 
 /**
  * Uploads binary buffer directly to Private Object Storage.
  * Security Invariant #3: Never writes uploaded files to local filesystem.
+ * Supports Vercel Blob Private Store (primary) and Supabase Storage Private Bucket.
  */
 export async function uploadPrivateObject(params: {
   storagePath: string;
   buffer: Buffer;
   contentType: "image/jpeg" | "image/png" | "image/webp";
 }): Promise<string> {
-  const { client, bucket } = await ensurePrivateBucketExists();
+  const provider = getActiveStorageProvider();
 
-  const { error } = await client.storage
-    .from(bucket)
-    .upload(params.storagePath, params.buffer, {
+  if (provider === "vercel-blob") {
+    const blobCfg = getVercelBlobConfig()!;
+    await put(params.storagePath, params.buffer, {
+      access: "private",
       contentType: params.contentType,
-      upsert: false,
-      cacheControl: "3600",
+      addRandomSuffix: false,
+      token: blobCfg.token,
     });
-
-  if (error) {
-    throw new Error(`Private storage upload failed: ${error.message}`);
+    return params.storagePath;
   }
 
-  return params.storagePath;
+  if (provider === "supabase") {
+    const { client, bucket } = await ensureSupabasePrivateBucket();
+    const { error } = await client.storage
+      .from(bucket)
+      .upload(params.storagePath, params.buffer, {
+        contentType: params.contentType,
+        upsert: false,
+        cacheControl: "3600",
+      });
+
+    if (error) {
+      throw new Error(`Private storage upload failed: ${error.message}`);
+    }
+    return params.storagePath;
+  }
+
+  throw new StorageConfigurationError(
+    "Private storage belum dikonfigurasi. Hubungkan Vercel Blob (Private) di dashboard Vercel untuk mengisi BLOB_READ_WRITE_TOKEN."
+  );
 }
 
 /**
- * Generates a short-lived Signed URL for an object in the Private bucket.
+ * Generates a short-lived Signed URL for an object in Private storage.
+ * - For Vercel Blob Private: issues a short-lived HMAC-SHA256 signed URL served
+ *   through /api/media/signed (with admin re-verification for proof images).
+ * - For Supabase Storage: issues a native short-lived Supabase Signed URL.
  */
 export async function createSignedObjectUrl(
   storagePath: string,
@@ -117,29 +141,82 @@ export async function createSignedObjectUrl(
     return null;
   }
 
-  const { client, bucket } = await ensurePrivateBucketExists();
+  const provider = getActiveStorageProvider();
   const clampedTtl = Math.min(Math.max(expiresInSeconds, 30), 900);
 
-  const { data, error } = await client.storage
-    .from(bucket)
-    .createSignedUrl(storagePath, clampedTtl);
-
-  if (error || !data?.signedUrl) {
-    return null;
+  if (provider === "vercel-blob") {
+    return createSignedMediaPath({
+      storagePath,
+      expiresInSeconds: clampedTtl,
+    });
   }
 
-  return data.signedUrl;
+  if (provider === "supabase") {
+    const { client, bucket } = await ensureSupabasePrivateBucket();
+    const { data, error } = await client.storage
+      .from(bucket)
+      .createSignedUrl(storagePath, clampedTtl);
+
+    if (error || !data?.signedUrl) {
+      return null;
+    }
+
+    return data.signedUrl;
+  }
+
+  return null;
 }
 
 /**
- * Removes an object from Private storage (used for rollback on failed atomic DB tx
- * or when replacing/deleting QRIS assets).
+ * Streams a Private Vercel Blob object on the server for /api/media/signed.
+ */
+export async function readPrivateBlobStream(storagePath: string): Promise<{
+  stream: ReadableStream<Uint8Array>;
+  contentType: string;
+  size: number;
+} | null> {
+  const blobCfg = getVercelBlobConfig();
+  if (!blobCfg) {
+    return null;
+  }
+
+  const result = await getBlob(storagePath, {
+    access: "private",
+    token: blobCfg.token,
+  });
+
+  if (!result || result.statusCode !== 200 || !result.stream) {
+    return null;
+  }
+
+  return {
+    stream: result.stream,
+    contentType: result.blob.contentType || "application/octet-stream",
+    size: result.blob.size,
+  };
+}
+
+/**
+ * Removes an object from Private storage (rollback on failed atomic DB tx
+ * or when deleting/replacing QRIS assets).
  */
 export async function deletePrivateObject(storagePath: string): Promise<void> {
   if (!storagePath) return;
+  const provider = getActiveStorageProvider();
+
   try {
-    const { client, bucket } = getStorageClient();
-    await client.storage.from(bucket).remove([storagePath]);
+    if (provider === "vercel-blob") {
+      const blobCfg = getVercelBlobConfig();
+      if (blobCfg) {
+        await del(storagePath, { token: blobCfg.token });
+      }
+      return;
+    }
+
+    if (provider === "supabase") {
+      const { client, bucket } = getSupabaseStorageClient();
+      await client.storage.from(bucket).remove([storagePath]);
+    }
   } catch {
     // Best-effort cleanup
   }
@@ -147,25 +224,55 @@ export async function deletePrivateObject(storagePath: string): Promise<void> {
 
 export async function checkStorageHealth(): Promise<{
   ok: boolean;
+  provider: StorageProvider | null;
   bucket: string;
   error?: string;
 }> {
-  const cfg = getSupabaseConfig();
-  if (!cfg) {
-    return {
-      ok: false,
-      bucket: process.env.STORAGE_BUCKET_NAME || "payment-private",
-      error: "Not configured",
-    };
+  const provider = getActiveStorageProvider();
+
+  if (provider === "vercel-blob") {
+    const blobCfg = getVercelBlobConfig()!;
+    try {
+      await listBlobs({ limit: 1, token: blobCfg.token });
+      return {
+        ok: true,
+        provider: "vercel-blob",
+        bucket: "Vercel Blob (Private)",
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        provider: "vercel-blob",
+        bucket: "Vercel Blob (Private)",
+        error:
+          err instanceof Error ? err.message : "Vercel Blob tidak terjangkau",
+      };
+    }
   }
-  try {
-    await ensurePrivateBucketExists();
-    return { ok: true, bucket: cfg.bucket };
-  } catch (err) {
-    return {
-      ok: false,
-      bucket: cfg.bucket,
-      error: err instanceof Error ? err.message : "Storage unreachable",
-    };
+
+  if (provider === "supabase") {
+    const cfg = getSupabaseConfig()!;
+    try {
+      await ensureSupabasePrivateBucket();
+      return {
+        ok: true,
+        provider: "supabase",
+        bucket: cfg.bucket,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        provider: "supabase",
+        bucket: cfg.bucket,
+        error: err instanceof Error ? err.message : "Storage unreachable",
+      };
+    }
   }
+
+  return {
+    ok: false,
+    provider: null,
+    bucket: "Vercel Blob (Private)",
+    error: "Belum dikonfigurasi (hubungkan Vercel Blob Private)",
+  };
 }

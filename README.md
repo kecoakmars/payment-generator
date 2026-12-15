@@ -1,6 +1,6 @@
 # Temporary Payment Link Generator
 
-Aplikasi **Temporary Payment Link Generator** siap produksi untuk **Vercel**, dibangun dengan **Next.js 15 (App Router, TypeScript strict)**, **Drizzle ORM (PostgreSQL)**, **Supabase Private Object Storage**, **Upstash Redis Rate Limiting** (dengan fallback lokal), serta **5 Tema Modular (masing-masing dengan Day & Dark Mode)** dan kustomisasi nama toko.
+Aplikasi **Temporary Payment Link Generator** siap produksi untuk **Vercel**, dibangun dengan **Next.js 15 (App Router, TypeScript strict)**, **Drizzle ORM (PostgreSQL / Neon)**, **Vercel Blob Private Store** *(dengan fallback otomatis ke Supabase Storage jika digunakan)*, **Upstash Redis Rate Limiting** (dengan fallback lokal), serta **5 Tema Modular (masing-masing dengan Day & Dark Mode)** dan kustomisasi nama toko.
 
 ## Fitur Utama
 
@@ -14,16 +14,19 @@ Aplikasi **Temporary Payment Link Generator** siap produksi untuk **Vercel**, di
   - Hitung mundur tersinkronisasi ke waktu server (`serverTime`), auto-polling status & perubahan maintenance, salin nominal/rekening 1 klik, serta unggah bukti transfer bervalidasi **magic bytes** (JPG/PNG/WebP, maks 3 MB).
   - **Zero Data Leakage**: `delivery_content` tidak pernah dikirim ke client dalam status apa pun selain `APPROVED`.
 
-## Deploy Cepat di Vercel (Minim Konfigurasi Manual)
+## Deploy Cepat di Vercel (100% dari Dashboard Vercel, ~2 Menit)
 
 1. **Import repository** ini ke [Vercel](https://vercel.com).
-2. Di tab **Integrations / Marketplace** Vercel, hubungkan **Supabase** (1 integrasi langsung menyediakan PostgreSQL + Private Storage dan mengisi `POSTGRES_URL`, `SUPABASE_URL`, serta `SUPABASE_SERVICE_ROLE_KEY` secara otomatis). Opsional: hubungkan **Upstash Redis** untuk rate limiting terdistribusi.
-3. Tambahkan hanya **2 environment variable** di Vercel Project Settings:
+2. Di tab **Storage** (atau **Marketplace**) Vercel:
+   - Klik **Create Database → Neon (PostgreSQL)** — otomatis mengisi `DATABASE_URL` / `POSTGRES_URL`.
+   - Klik **Create Store → Vercel Blob** dan pilih mode **Private** — otomatis mengisi `BLOB_READ_WRITE_TOKEN`.
+   - *(Opsional)* Tambahkan **Upstash Redis** untuk rate limiting terdistribusi.
+3. Tambahkan hanya **2 environment variable** di Vercel **Settings → Environment Variables**:
    - `ADMIN_PASSWORD` *(atau `ADMIN_PASSWORD_HASH` format `scrypt$...`)*
    - `AUTH_SESSION_SECRET` *(minimal 32 karakter acak)*
 4. Klik **Deploy**:
-   - Skema tabel PostgreSQL & `store_settings` default dibuat otomatis saat build (`scripts/db-bootstrap.mjs`).
-   - Bucket privat (`payment-private`) di Supabase Storage dibuat otomatis saat pertama kali digunakan (`public: false`).
+   - Semua 4 tabel PostgreSQL & `store_settings` default dibuat otomatis saat build (`scripts/db-bootstrap.mjs`).
+   - Seluruh gambar QRIS dan bukti bayar langsung tersimpan di **Vercel Blob Private** dan hanya diakses via Signed URL HMAC berumur pendek (`/api/media/signed`).
 
 ## Pengembangan Lokal
 
@@ -34,8 +37,8 @@ npm install
 # 2. Buat .env.local dengan secret acak & hash password admin otomatis
 npm run setup
 
-# 3. Isi DATABASE_URL, SUPABASE_URL, dan SUPABASE_SERVICE_ROLE_KEY di .env.local
-#    lalu jalankan bootstrap tabel PostgreSQL:
+# 3. Isi DATABASE_URL (Neon/Postgres) dan BLOB_READ_WRITE_TOKEN (Vercel Blob Private)
+#    di .env.local, lalu jalankan bootstrap tabel PostgreSQL:
 npm run db:bootstrap
 
 # 4. Jalankan development server

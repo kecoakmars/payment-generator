@@ -2,6 +2,12 @@
 
 Historis pengerjaan **Temporary Payment Link Generator** secara berurutan dari Modul 1 hingga Modul 4 dan audit verifikasi akhir.
 
+## [1.1.0] — Dukungan Utama Vercel Blob (Private Store) + Signed Media HMAC
+
+- Menambahkan dukungan utama **Vercel Blob Private Store** (`@vercel/blob` dengan `access: "private"`) pada `src/lib/storage.ts` dan deteksi otomatis `BLOB_READ_WRITE_TOKEN` di `src/lib/env.ts` (tetap mempertahankan fallback otomatis ke Supabase Storage Private Bucket).
+- Menambahkan generator & verifikator URL bertanda tangan HMAC-SHA256 berumur pendek (`src/lib/signed-media.ts`) serta route streaming `GET /api/media/signed` yang memvalidasi tanda tangan, masa berlaku, prefix path (`qris/` vs `proofs/`), dan memverifikasi ulang sesi HTTP-only cookie admin khusus untuk `purpose=proof`.
+- Memperbarui UI Health Check di `/admin`, `.env.example`, `scripts/setup-local.mjs`, `README.md`, `docs/ARCHITECTURE.md`, dan menambahkan test keamanan `signed-media` di `tests/security-invariants.test.ts`.
+
 ## [1.0.0] — Implementasi Lengkap Modul 1–4
 
 ### Modul 1 — Database Schema, Environment, Auth & 5-Theme Foundation

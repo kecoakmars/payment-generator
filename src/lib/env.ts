@@ -1,8 +1,10 @@
 /**
  * Centralized environment variable resolution with automatic detection of
- * Vercel, Supabase, Neon, and Upstash integration aliases.
- * Never logs or exposes secret values.
+ * Vercel Marketplace integrations (Neon Postgres, Vercel Blob Private,
+ * Supabase, and Upstash Redis). Never logs or exposes secret values.
  */
+
+export type StorageProvider = "vercel-blob" | "supabase";
 
 export function getDatabaseUrl(): string | null {
   const url =
@@ -12,6 +14,14 @@ export function getDatabaseUrl(): string | null {
     process.env.POSTGRES_URL_NON_POOLING ||
     "";
   return url.trim() ? url.trim() : null;
+}
+
+export function getVercelBlobConfig(): { token: string } | null {
+  const token = (process.env.BLOB_READ_WRITE_TOKEN || "").trim();
+  if (!token) {
+    return null;
+  }
+  return { token };
 }
 
 export function getSupabaseConfig(): {
@@ -32,6 +42,16 @@ export function getSupabaseConfig(): {
   }
 
   return { url, serviceRoleKey, bucket };
+}
+
+export function getActiveStorageProvider(): StorageProvider | null {
+  if (getVercelBlobConfig()) {
+    return "vercel-blob";
+  }
+  if (getSupabaseConfig()) {
+    return "supabase";
+  }
+  return null;
 }
 
 export function getUpstashConfig(): {
@@ -78,6 +98,7 @@ export function getAdminAuthConfig(): {
 export interface IntegrationHealth {
   databaseConfigured: boolean;
   storageConfigured: boolean;
+  storageProvider: StorageProvider | null;
   redisConfigured: boolean;
   authConfigured: boolean;
   storageBucket: string;
@@ -85,16 +106,23 @@ export interface IntegrationHealth {
 
 export function getIntegrationConfigStatus(): IntegrationHealth {
   const auth = getAdminAuthConfig();
-  const storage = getSupabaseConfig();
+  const provider = getActiveStorageProvider();
+  const supabase = getSupabaseConfig();
+
   return {
     databaseConfigured: Boolean(getDatabaseUrl()),
-    storageConfigured: Boolean(storage),
+    storageConfigured: Boolean(provider),
+    storageProvider: provider,
     redisConfigured: Boolean(getUpstashConfig()),
     authConfigured: Boolean(
       auth.sessionSecret &&
         auth.sessionSecret.length >= 16 &&
         (auth.passwordHash || auth.passwordPlain)
     ),
-    storageBucket: storage?.bucket ?? (process.env.STORAGE_BUCKET_NAME || "payment-private"),
+    storageBucket:
+      provider === "vercel-blob"
+        ? "Vercel Blob (Private)"
+        : (supabase?.bucket ??
+          (process.env.STORAGE_BUCKET_NAME || "payment-private")),
   };
 }

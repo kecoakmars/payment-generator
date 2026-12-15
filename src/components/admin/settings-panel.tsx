@@ -111,7 +111,7 @@ export function SettingsPanel({
           <div>
             <h2 className="surface-title">Status Integrasi Lingkungan</h2>
             <p className="surface-subtitle">
-              Deteksi otomatis variabel lingkungan Vercel, Supabase, dan Upstash.
+              Deteksi otomatis variabel lingkungan Vercel (Neon/Postgres, Vercel Blob Private, Supabase, dan Upstash).
             </p>
           </div>
         </div>
@@ -134,7 +134,9 @@ export function SettingsPanel({
               detail={
                 health
                   ? health.storage.ok
-                    ? `Bucket privat: ${health.storage.bucket}`
+                    ? health.storage.provider === "vercel-blob"
+                      ? "Vercel Blob (Private) aktif"
+                      : `Supabase Private: ${health.storage.bucket}`
                     : health.storage.error || "Belum dikonfigurasi"
                   : "Memeriksa..."
               }

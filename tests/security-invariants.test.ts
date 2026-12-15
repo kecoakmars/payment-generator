@@ -23,6 +23,10 @@ import {
   resetMemoryRateLimiterForTests,
 } from "@/lib/rate-limit";
 import { THEME_IDS, THEMES } from "@/config/themes";
+import {
+  createSignedMediaPath,
+  verifySignedMediaParams,
+} from "@/lib/signed-media";
 import type {
   PaymentLinkRecord,
   PaymentLinkStatus,
@@ -398,3 +402,71 @@ describe("Invariant #5 & #6 — Auth Cryptography, Anti-Enumeration & Rate Limit
     }
   });
 });
+
+describe("Invariant #3 — Private Vercel Blob HMAC Signed Media URLs", () => {
+  it("signs and verifies valid short-lived proof and QRIS URLs", () => {
+    process.env.AUTH_SESSION_SECRET = "0123456789abcdef0123456789abcdef";
+    const nowSec = 1797340000;
+
+    const signedUrl = createSignedMediaPath({
+      storagePath: "proofs/link-1/abc.jpg",
+      expiresInSeconds: 180,
+      nowSeconds: nowSec,
+    });
+    const parsed = new URL(signedUrl, "http://localhost");
+
+    const okRes = verifySignedMediaParams({
+      path: parsed.searchParams.get("path"),
+      purpose: parsed.searchParams.get("purpose"),
+      exp: parsed.searchParams.get("exp"),
+      sig: parsed.searchParams.get("sig"),
+      nowSeconds: nowSec + 60,
+    });
+    expect(okRes).toEqual({
+      ok: true,
+      path: "proofs/link-1/abc.jpg",
+      purpose: "proof",
+    });
+
+    // Expired after TTL
+    const expiredRes = verifySignedMediaParams({
+      path: parsed.searchParams.get("path"),
+      purpose: parsed.searchParams.get("purpose"),
+      exp: parsed.searchParams.get("exp"),
+      sig: parsed.searchParams.get("sig"),
+      nowSeconds: nowSec + 181,
+    });
+    expect(expiredRes.ok).toBe(false);
+
+    // Tampered signature
+    const tamperedRes = verifySignedMediaParams({
+      path: parsed.searchParams.get("path"),
+      purpose: parsed.searchParams.get("purpose"),
+      exp: parsed.searchParams.get("exp"),
+      sig: `${parsed.searchParams.get("sig")}x`,
+      nowSeconds: nowSec + 10,
+    });
+    expect(tamperedRes.ok).toBe(false);
+
+    // Cross-purpose attack (trying to access proofs/ under purpose=qris)
+    const crossPurposeRes = verifySignedMediaParams({
+      path: "proofs/link-1/abc.jpg",
+      purpose: "qris",
+      exp: parsed.searchParams.get("exp"),
+      sig: parsed.searchParams.get("sig"),
+      nowSeconds: nowSec + 10,
+    });
+    expect(crossPurposeRes.ok).toBe(false);
+  });
+
+  it("rejects path traversal in signed media URLs", () => {
+    process.env.AUTH_SESSION_SECRET = "0123456789abcdef0123456789abcdef";
+    expect(() =>
+      createSignedMediaPath({
+        storagePath: "proofs/../secret.png",
+        expiresInSeconds: 180,
+      })
+    ).toThrow();
+  });
+});
+
