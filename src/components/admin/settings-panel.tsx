@@ -111,7 +111,7 @@ export function SettingsPanel({
           <div>
             <h2 className="surface-title">Status Integrasi Lingkungan</h2>
             <p className="surface-subtitle">
-              Deteksi otomatis variabel lingkungan Vercel (Neon/Postgres, Vercel Blob Private, Supabase, dan Upstash).
+              Deteksi otomatis variabel lingkungan Vercel (Neon PostgreSQL, Vercel Blob Private, dan Upstash).
             </p>
           </div>
         </div>

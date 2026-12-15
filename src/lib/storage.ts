@@ -5,6 +5,7 @@ import {
   getSupabaseConfig,
   getVercelBlobConfig,
   type StorageProvider,
+  type VercelBlobConfig,
 } from "@/lib/env";
 import { createSignedMediaPath } from "@/lib/signed-media";
 
@@ -15,6 +16,13 @@ export class StorageConfigurationError extends Error {
   }
 }
 
+function toBlobAuthOptions(cfg: VercelBlobConfig): {
+  storeId?: string;
+  token?: string;
+} {
+  return cfg.mode === "oidc" ? { storeId: cfg.storeId } : { token: cfg.token };
+}
+
 let cachedSupabaseClient: SupabaseClient | null = null;
 let supabaseBucketEnsured = false;
 
@@ -22,7 +30,7 @@ function getSupabaseStorageClient(): { client: SupabaseClient; bucket: string } 
   const cfg = getSupabaseConfig();
   if (!cfg) {
     throw new StorageConfigurationError(
-      "Missing BLOB_READ_WRITE_TOKEN (Vercel Blob) or SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY."
+      "Missing Vercel Blob (BLOB_STORE_ID / BLOB_READ_WRITE_TOKEN) configuration."
     );
   }
 
@@ -86,7 +94,8 @@ async function ensureSupabasePrivateBucket(): Promise<{
 /**
  * Uploads binary buffer directly to Private Object Storage.
  * Security Invariant #3: Never writes uploaded files to local filesystem.
- * Supports Vercel Blob Private Store (primary) and Supabase Storage Private Bucket.
+ * Supports Vercel Blob Private Store via OIDC (BLOB_STORE_ID) or token
+ * (BLOB_READ_WRITE_TOKEN), plus optional Supabase Private Bucket fallback.
  */
 export async function uploadPrivateObject(params: {
   storagePath: string;
@@ -101,7 +110,7 @@ export async function uploadPrivateObject(params: {
       access: "private",
       contentType: params.contentType,
       addRandomSuffix: false,
-      token: blobCfg.token,
+      ...toBlobAuthOptions(blobCfg),
     });
     return params.storagePath;
   }
@@ -123,7 +132,7 @@ export async function uploadPrivateObject(params: {
   }
 
   throw new StorageConfigurationError(
-    "Private storage belum dikonfigurasi. Hubungkan Vercel Blob (Private) di dashboard Vercel untuk mengisi BLOB_READ_WRITE_TOKEN."
+    "Private storage belum dikonfigurasi. Hubungkan Vercel Blob (Private) di dashboard Vercel."
   );
 }
 
@@ -182,7 +191,7 @@ export async function readPrivateBlobStream(storagePath: string): Promise<{
 
   const result = await getBlob(storagePath, {
     access: "private",
-    token: blobCfg.token,
+    ...toBlobAuthOptions(blobCfg),
   });
 
   if (!result || result.statusCode !== 200 || !result.stream) {
@@ -208,7 +217,7 @@ export async function deletePrivateObject(storagePath: string): Promise<void> {
     if (provider === "vercel-blob") {
       const blobCfg = getVercelBlobConfig();
       if (blobCfg) {
-        await del(storagePath, { token: blobCfg.token });
+        await del(storagePath, toBlobAuthOptions(blobCfg));
       }
       return;
     }
@@ -233,11 +242,14 @@ export async function checkStorageHealth(): Promise<{
   if (provider === "vercel-blob") {
     const blobCfg = getVercelBlobConfig()!;
     try {
-      await listBlobs({ limit: 1, token: blobCfg.token });
+      await listBlobs({ limit: 1, ...toBlobAuthOptions(blobCfg) });
       return {
         ok: true,
         provider: "vercel-blob",
-        bucket: "Vercel Blob (Private)",
+        bucket:
+          blobCfg.mode === "oidc"
+            ? "Vercel Blob Private (OIDC)"
+            : "Vercel Blob Private (Token)",
       };
     } catch (err) {
       return {

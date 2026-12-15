@@ -27,6 +27,7 @@ import {
   createSignedMediaPath,
   verifySignedMediaParams,
 } from "@/lib/signed-media";
+import { getVercelBlobConfig } from "@/lib/env";
 import type {
   PaymentLinkRecord,
   PaymentLinkStatus,
@@ -467,6 +468,27 @@ describe("Invariant #3 — Private Vercel Blob HMAC Signed Media URLs", () => {
         expiresInSeconds: 180,
       })
     ).toThrow();
+  });
+
+  it("auto-detects both Vercel Blob OIDC (BLOB_STORE_ID) and token mode", () => {
+    delete process.env.BLOB_STORE_ID;
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    expect(getVercelBlobConfig()).toBeNull();
+
+    process.env.BLOB_STORE_ID = "store_test123";
+    expect(getVercelBlobConfig()).toEqual({
+      mode: "oidc",
+      storeId: "store_test123",
+    });
+
+    delete process.env.BLOB_STORE_ID;
+    process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_test";
+    expect(getVercelBlobConfig()).toEqual({
+      mode: "token",
+      token: "vercel_blob_rw_test",
+    });
+
+    delete process.env.BLOB_READ_WRITE_TOKEN;
   });
 });
 

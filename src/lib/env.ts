@@ -16,12 +16,20 @@ export function getDatabaseUrl(): string | null {
   return url.trim() ? url.trim() : null;
 }
 
-export function getVercelBlobConfig(): { token: string } | null {
-  const token = (process.env.BLOB_READ_WRITE_TOKEN || "").trim();
-  if (!token) {
-    return null;
+export type VercelBlobConfig =
+  | { mode: "oidc"; storeId: string }
+  | { mode: "token"; token: string };
+
+export function getVercelBlobConfig(): VercelBlobConfig | null {
+  const storeId = (process.env.BLOB_STORE_ID || "").trim();
+  if (storeId) {
+    return { mode: "oidc", storeId };
   }
-  return { token };
+  const token = (process.env.BLOB_READ_WRITE_TOKEN || "").trim();
+  if (token) {
+    return { mode: "token", token };
+  }
+  return null;
 }
 
 export function getSupabaseConfig(): {
