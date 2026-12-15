@@ -141,6 +141,20 @@ export const rejectDecisionSchema = z.object({
   allowReupload: z.boolean().optional().default(false),
 });
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WHATSAPP_REGEX = /^\+?[0-9\s\-()]{8,20}$/;
+
+export function isValidBuyerContact(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (EMAIL_REGEX.test(trimmed)) return true;
+  if (WHATSAPP_REGEX.test(trimmed)) {
+    const digitsOnly = trimmed.replace(/\D/g, "");
+    return digitsOnly.length >= 8 && digitsOnly.length <= 16;
+  }
+  return false;
+}
+
 export const proofUploadFieldsSchema = z.object({
   selectedMethodId: z
     .string()
@@ -150,9 +164,12 @@ export const proofUploadFieldsSchema = z.object({
   senderNote: z
     .string()
     .trim()
-    .max(500, "Catatan pengirim maksimal 500 karakter.")
-    .optional()
-    .nullable(),
+    .min(1, "No. WhatsApp atau Email pembeli wajib diisi.")
+    .max(200, "No. WhatsApp / Email maksimal 200 karakter.")
+    .refine(isValidBuyerContact, {
+      message:
+        "Masukkan nomor WhatsApp yang valid (minimal 8 digit) atau alamat Email yang benar.",
+    }),
 });
 
 /**

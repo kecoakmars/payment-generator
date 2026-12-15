@@ -67,9 +67,7 @@ export async function POST(
 
   const parsedFields = proofUploadFieldsSchema.safeParse({
     selectedMethodId: String(formData.get("selectedMethodId") ?? ""),
-    senderNote: formData.get("senderNote")
-      ? String(formData.get("senderNote"))
-      : null,
+    senderNote: String(formData.get("senderNote") ?? ""),
   });
 
   if (!parsedFields.success) {

@@ -8,11 +8,16 @@ import {
 import { validateImageBuffer, MAX_UPLOAD_BYTES } from "@/lib/upload-validation";
 import {
   canApproveFromStatus,
+  canDeleteFromStatus,
   canExtendFromStatus,
   canRejectFromStatus,
   canUploadProofForLink,
 } from "@/lib/state-machine";
-import { hasAtLeastOneActiveMethod } from "@/lib/validators";
+import {
+  hasAtLeastOneActiveMethod,
+  isValidBuyerContact,
+  proofUploadFieldsSchema,
+} from "@/lib/validators";
 import { hashAdminPassword, verifyScryptHash } from "@/lib/auth";
 import {
   signAdminSessionToken,
@@ -559,5 +564,47 @@ describe("Delivery File Validation — Private Digital Product Uploads", () => {
     );
   });
 });
+
+describe("Buyer Contact & History Deletion Rules", () => {
+  it("requires a valid WhatsApp number or Email address on proof upload", () => {
+    expect(isValidBuyerContact("081234567890")).toBe(true);
+    expect(isValidBuyerContact("+62 812-3456-7890")).toBe(true);
+    expect(isValidBuyerContact("pembeli@example.com")).toBe(true);
+
+    expect(isValidBuyerContact("")).toBe(false);
+    expect(isValidBuyerContact("12345")).toBe(false);
+    expect(isValidBuyerContact("Transfer a.n. Budi")).toBe(false);
+
+    expect(
+      proofUploadFieldsSchema.safeParse({
+        selectedMethodId: "method-1",
+        senderNote: "",
+      }).success
+    ).toBe(false);
+
+    expect(
+      proofUploadFieldsSchema.safeParse({
+        selectedMethodId: "method-1",
+        senderNote: "0812-3456-7890",
+      }).success
+    ).toBe(true);
+
+    expect(
+      proofUploadFieldsSchema.safeParse({
+        selectedMethodId: "method-1",
+        senderNote: "buyer@domain.co.id",
+      }).success
+    ).toBe(true);
+  });
+
+  it("allows deleting history ONLY for completed or failed statuses", () => {
+    expect(canDeleteFromStatus("APPROVED")).toBe(true);
+    expect(canDeleteFromStatus("REJECTED")).toBe(true);
+    expect(canDeleteFromStatus("EXPIRED")).toBe(true);
+    expect(canDeleteFromStatus("PENDING")).toBe(false);
+    expect(canDeleteFromStatus("VERIFYING")).toBe(false);
+  });
+});
+
 
 

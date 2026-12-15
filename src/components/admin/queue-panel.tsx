@@ -8,6 +8,7 @@ import {
   ExternalLink,
   ImageIcon,
   RefreshCw,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
@@ -16,7 +17,11 @@ import {
   formatFileSize,
   formatIdr,
 } from "@/lib/format";
-import { VALID_STATUS_FILTERS, type StatusFilter } from "@/lib/state-machine";
+import {
+  canDeleteFromStatus,
+  VALID_STATUS_FILTERS,
+  type StatusFilter,
+} from "@/lib/state-machine";
 import type { AdminPaymentLinkDTO } from "./types";
 
 export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
@@ -184,6 +189,89 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
     }
   }
 
+  async function handleDeleteOne(link: AdminPaymentLinkDTO) {
+    if (!canDeleteFromStatus(link.status)) return;
+    const label = link.productName || "Order Pembayaran";
+    if (
+      !window.confirm(
+        `Hapus riwayat "${label}" (${link.status}) beserta bukti pembayarannya secara permanen?`
+      )
+    ) {
+      return;
+    }
+
+    setActionBusy(true);
+    setError(null);
+    setActionNotice(null);
+    try {
+      const res = await fetch(`/api/admin/payment-links/${link.id}`, {
+        method: "DELETE",
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setError(data.error || "Gagal menghapus riwayat pembayaran.");
+        return;
+      }
+      setActionNotice("Riwayat pembayaran berhasil dihapus.");
+      await loadQueue(filter);
+    } catch {
+      setError("Gagal terhubung ke server.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  const deletableLinksCount = useMemo(
+    () => links.filter((l) => canDeleteFromStatus(l.status)).length,
+    [links]
+  );
+
+  async function handleClearHistory() {
+    if (deletableLinksCount === 0) return;
+    const scopeParam =
+      filter === "APPROVED" || filter === "REJECTED" || filter === "EXPIRED"
+        ? filter
+        : "HISTORY";
+    const scopeDesc =
+      scopeParam === "HISTORY"
+        ? "semua riwayat yang telah berhasil (APPROVED) dan gagal (REJECTED/EXPIRED)"
+        : `semua riwayat berstatus ${scopeParam}`;
+
+    if (
+      !window.confirm(
+        `Hapus permanen ${deletableLinksCount} data (${scopeDesc}) beserta file bukti terkait? Pesanan aktif (PENDING/VERIFYING) tidak akan terhapus.`
+      )
+    ) {
+      return;
+    }
+
+    setActionBusy(true);
+    setError(null);
+    setActionNotice(null);
+    try {
+      const res = await fetch(
+        `/api/admin/payment-links?status=${scopeParam}`,
+        { method: "DELETE" }
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        deletedCount?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        setError(data.error || "Gagal membersihkan riwayat pembayaran.");
+        return;
+      }
+      setActionNotice(
+        `${data.deletedCount ?? 0} riwayat pembayaran berhasil dihapus.`
+      );
+      await loadQueue(filter);
+    } catch {
+      setError("Gagal terhubung ke server.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   const origin =
     typeof window !== "undefined" ? window.location.origin : "";
 
@@ -211,15 +299,29 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
           ))}
         </div>
 
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => void loadQueue(filter)}
-          disabled={loading}
-        >
-          <RefreshCw size={13} />
-          <span>{loading ? "Memuat..." : "Muat Ulang"}</span>
-        </button>
+        <div className="row-wrap">
+          {deletableLinksCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              onClick={() => void handleClearHistory()}
+              disabled={actionBusy || loading}
+            >
+              <Trash2 size={13} />
+              <span>Bersihkan Riwayat ({deletableLinksCount})</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => void loadQueue(filter)}
+            disabled={loading}
+          >
+            <RefreshCw size={13} />
+            <span>{loading ? "Memuat..." : "Muat Ulang"}</span>
+          </button>
+        </div>
       </div>
 
       {error && <div className="callout callout--error">{error}</div>}
@@ -429,13 +531,22 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
                         </span>
                       </div>
                       {latestProof.senderNote && (
-                        <div className="row-between">
+                        <div className="row-between row-wrap">
                           <span style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
-                            Catatan Pengirim
+                            WhatsApp / Email Pembeli
                           </span>
-                          <span style={{ fontSize: "var(--text-sm)" }}>
-                            {latestProof.senderNote}
-                          </span>
+                          <div className="row">
+                            <strong
+                              className="mono"
+                              style={{ fontSize: "var(--text-sm)" }}
+                            >
+                              {latestProof.senderNote}
+                            </strong>
+                            <CopyButton
+                              value={latestProof.senderNote}
+                              label="Salin"
+                            />
+                          </div>
                         </div>
                       )}
                       {latestProof.adminNote && (
@@ -565,6 +676,20 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
                       {actionBusy
                         ? "Memperpanjang..."
                         : "EXTEND (+15 Menit & Reset ke PENDING)"}
+                    </span>
+                  </button>
+                )}
+
+                {canDeleteFromStatus(selectedLink.status) && (
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-full"
+                    disabled={actionBusy}
+                    onClick={() => void handleDeleteOne(selectedLink)}
+                  >
+                    <Trash2 size={15} />
+                    <span>
+                      {actionBusy ? "Menghapus..." : "Hapus Riwayat Ini"}
                     </span>
                   </button>
                 )}

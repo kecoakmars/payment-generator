@@ -191,13 +191,17 @@ export function CustomerCheckoutClient({
       return;
     }
 
+    const trimmedContact = senderNote.trim();
+    if (!trimmedContact) {
+      setUploadError("No. WhatsApp atau Email pembeli wajib diisi.");
+      return;
+    }
+
     setUploading(true);
     try {
       const fd = new FormData();
       fd.append("selectedMethodId", selectedMethod.id);
-      if (senderNote.trim()) {
-        fd.append("senderNote", senderNote.trim());
-      }
+      fd.append("senderNote", trimmedContact);
       fd.append("proofImage", proofFile);
 
       const res = await fetch(`/api/pay/${data.token}/proof`, {
@@ -858,15 +862,17 @@ export function CustomerCheckoutClient({
 
                   <div className="field">
                     <label htmlFor="sender-note" className="field-label">
-                      Catatan Pengirim (Opsional)
+                      <span>No. WhatsApp / Email Pembeli *</span>
+                      <span className="field-hint">Wajib diisi</span>
                     </label>
                     <input
                       id="sender-note"
                       className="input"
                       value={senderNote}
                       onChange={(e) => setSenderNote(e.target.value)}
-                      placeholder="Contoh: Transfer a.n. Budi Santoso"
-                      maxLength={500}
+                      placeholder="Contoh: 0812-3456-7890 atau nama@email.com"
+                      maxLength={200}
+                      required
                     />
                   </div>
 
@@ -876,6 +882,7 @@ export function CustomerCheckoutClient({
                     disabled={
                       uploading ||
                       !proofFile ||
+                      !senderNote.trim() ||
                       !selectedMethod ||
                       !selectedMethod.selectable
                     }

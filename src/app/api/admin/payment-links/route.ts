@@ -18,7 +18,11 @@ import {
   createPaymentLinkSchema,
   hasAtLeastOneActiveMethod,
 } from "@/lib/validators";
-import { VALID_STATUS_FILTERS, type StatusFilter } from "@/lib/state-machine";
+import {
+  DELETABLE_HISTORY_STATUSES,
+  VALID_STATUS_FILTERS,
+  type StatusFilter,
+} from "@/lib/state-machine";
 import { validateUploadedDeliveryFile } from "@/lib/delivery-validation";
 import { deletePrivateObject, uploadPrivateObject } from "@/lib/storage";
 
@@ -359,6 +363,92 @@ export async function POST(request: Request) {
           err instanceof Error
             ? err.message
             : "Terjadi kesalahan saat membuat tautan pembayaran.",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * Bulk delete completed or failed payment history (APPROVED, REJECTED, EXPIRED).
+ * Never deletes active PENDING or VERIFYING links.
+ */
+export async function DELETE(request: Request) {
+  const auth = await requireAdminApi();
+  if (!auth.ok) return auth.response;
+
+  const { searchParams } = new URL(request.url);
+  const rawStatus = (searchParams.get("status") || "HISTORY").toUpperCase();
+
+  let targetStatuses: PaymentLinkStatus[];
+  if (rawStatus === "HISTORY" || rawStatus === "ALL") {
+    targetStatuses = [...DELETABLE_HISTORY_STATUSES];
+  } else if (
+    (DELETABLE_HISTORY_STATUSES as readonly string[]).includes(rawStatus)
+  ) {
+    targetStatuses = [rawStatus as PaymentLinkStatus];
+  } else {
+    return NextResponse.json(
+      {
+        error:
+          "Hanya riwayat berstatus APPROVED, REJECTED, atau EXPIRED yang dapat dihapus.",
+      },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const db = getDb();
+    const targetLinks = await db
+      .select({
+        id: paymentLinks.id,
+        deliveryFile: paymentLinks.deliveryFile,
+      })
+      .from(paymentLinks)
+      .where(inArray(paymentLinks.status, targetStatuses));
+
+    if (targetLinks.length === 0) {
+      return NextResponse.json({ ok: true, deletedCount: 0 });
+    }
+
+    const linkIds = targetLinks.map((l) => l.id);
+    const proofRows = await db
+      .select({ storagePath: paymentProofs.storagePath })
+      .from(paymentProofs)
+      .where(inArray(paymentProofs.paymentLinkId, linkIds));
+
+    const deletedRows = await db
+      .delete(paymentLinks)
+      .where(
+        and(
+          inArray(paymentLinks.id, linkIds),
+          inArray(paymentLinks.status, targetStatuses)
+        )
+      )
+      .returning({ id: paymentLinks.id });
+
+    const pathsToDelete: string[] = proofRows.map((p) => p.storagePath);
+    for (const l of targetLinks) {
+      if (l.deliveryFile?.storagePath) {
+        pathsToDelete.push(l.deliveryFile.storagePath);
+      }
+    }
+
+    await Promise.all(
+      pathsToDelete.map((storagePath) => deletePrivateObject(storagePath))
+    );
+
+    return NextResponse.json({
+      ok: true,
+      deletedCount: deletedRows.length,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Gagal menghapus riwayat pembayaran.",
       },
       { status: 500 }
     );
