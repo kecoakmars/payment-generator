@@ -27,6 +27,7 @@ export interface AdminProofDTO {
   selectedMethodSnapshot: MethodSnapshot;
   storagePath: string;
   senderNote: string | null;
+  buyerNote: string | null;
   adminNote: string | null;
   uploadedAt: string;
   reviewedAt: string | null;

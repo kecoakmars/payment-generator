@@ -17,6 +17,7 @@ import {
   hasAtLeastOneActiveMethod,
   isValidBuyerContact,
   proofUploadFieldsSchema,
+  saveGeneratorDefaultsSchema,
 } from "@/lib/validators";
 import {
   computeExpiryFromNow,
@@ -630,8 +631,55 @@ describe("Buyer Contact & History Deletion Rules", () => {
       proofUploadFieldsSchema.safeParse({
         selectedMethodId: "method-1",
         senderNote: "buyer@domain.co.id",
+        buyerNote: "Transfer dari rekening a.n. Siti",
+      })
+    ).toMatchObject({
+      success: true,
+      data: {
+        senderNote: "buyer@domain.co.id",
+        buyerNote: "Transfer dari rekening a.n. Siti",
+      },
+    });
+
+    expect(
+      proofUploadFieldsSchema.safeParse({
+        selectedMethodId: "method-1",
+        senderNote: "081234567890",
+        buyerNote: "x".repeat(501),
       }).success
-    ).toBe(true);
+    ).toBe(false);
+  });
+
+  it("validates saved generator defaults with optional price and duration bounds", () => {
+    const valid = saveGeneratorDefaultsSchema.safeParse({
+      productName: "Paket VIP",
+      productType: "Produk Digital",
+      description: "Akses instan",
+      price: "",
+      durationMinutes: 60,
+      tnc: "Final",
+      deliveryContent: "https://example.com/item",
+      allowedMethodIds: ["00000000-0000-4000-8000-000000000010"],
+      customManualMethods: [],
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.price).toBeNull();
+      expect(valid.data.durationMinutes).toBe(60);
+    }
+
+    const withPrice = saveGeneratorDefaultsSchema.safeParse({
+      price: 125000,
+      durationMinutes: 1440,
+    });
+    expect(withPrice.success).toBe(true);
+    if (withPrice.success) {
+      expect(withPrice.data.price).toBe(125000);
+    }
+
+    expect(
+      saveGeneratorDefaultsSchema.safeParse({ durationMinutes: 0 }).success
+    ).toBe(false);
   });
 
   it("allows deleting history ONLY for completed or failed statuses", () => {

@@ -122,6 +122,7 @@ export async function GET(request: Request) {
         selectedMethodSnapshot: p.selectedMethodSnapshot,
         storagePath: p.storagePath,
         senderNote: p.senderNote,
+        buyerNote: p.buyerNote,
         adminNote: p.adminNote,
         uploadedAt: p.uploadedAt.toISOString(),
         reviewedAt: p.reviewedAt ? p.reviewedAt.toISOString() : null,

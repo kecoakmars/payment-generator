@@ -102,10 +102,13 @@ const statements = [
     selected_method_snapshot JSONB NOT NULL,
     storage_path TEXT NOT NULL,
     sender_note TEXT,
+    buyer_note TEXT,
     admin_note TEXT,
     uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     reviewed_at TIMESTAMPTZ
   );`,
+
+  `ALTER TABLE payment_proofs ADD COLUMN IF NOT EXISTS buyer_note TEXT;`,
 
   `CREATE INDEX IF NOT EXISTS payment_proofs_link_id_idx ON payment_proofs (payment_link_id);`,
   `CREATE INDEX IF NOT EXISTS payment_proofs_uploaded_at_idx ON payment_proofs (uploaded_at DESC);`,
@@ -117,8 +120,11 @@ const statements = [
     support_contact VARCHAR(240),
     theme_id theme_id NOT NULL DEFAULT 'swiss',
     theme_mode theme_mode NOT NULL DEFAULT 'LIGHT',
+    generator_defaults JSONB,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );`,
+
+  `ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS generator_defaults JSONB;`,
 
   `INSERT INTO store_settings (id, store_name, store_tagline, theme_id, theme_mode)
    VALUES ('default', 'PayLink Studio', 'Checkout aman dan cepat untuk setiap pesanan Anda.', 'swiss', 'LIGHT')

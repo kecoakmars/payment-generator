@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { desc } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
-import { getStoreSettings } from "@/lib/store-settings";
+import {
+  getGeneratorDefaults,
+  getStoreSettings,
+} from "@/lib/store-settings";
 import { getDatabaseUrl } from "@/lib/env";
 import { getDb } from "@/db";
 import { paymentMethods } from "@/db/schema";
@@ -59,9 +62,10 @@ async function loadInitialMethods(): Promise<AdminPaymentMethodDTO[]> {
 
 export default async function AdminPage() {
   const session = await requireAdmin({ redirectOnFail: true });
-  const [settings, methods] = await Promise.all([
+  const [settings, methods, generatorDefaults] = await Promise.all([
     getStoreSettings(),
     loadInitialMethods(),
+    getGeneratorDefaults(),
   ]);
 
   return (
@@ -69,6 +73,7 @@ export default async function AdminPage() {
       adminUsername={session.sub}
       initialSettings={settings}
       initialMethods={methods}
+      initialGeneratorDefaults={generatorDefaults}
     />
   );
 }

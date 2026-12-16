@@ -177,6 +177,42 @@ export const proofUploadFieldsSchema = z.object({
       message:
         "Masukkan nomor WhatsApp yang valid (minimal 8 digit) atau alamat Email yang benar.",
     }),
+  buyerNote: z
+    .string()
+    .trim()
+    .max(500, "Catatan pembeli maksimal 500 karakter.")
+    .optional()
+    .nullable()
+    .default(""),
+});
+
+export const saveGeneratorDefaultsSchema = z.object({
+  productName: z.string().trim().max(180).optional().default(""),
+  productType: z.string().trim().max(100).optional().default(""),
+  description: z.string().trim().max(4000).optional().default(""),
+  price: z
+    .union([
+      z.null(),
+      z.literal(""),
+      z.coerce.number().int().positive().max(1_000_000_000),
+    ])
+    .optional()
+    .transform((v) => (typeof v === "number" ? v : null)),
+  durationMinutes: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(10080)
+    .optional()
+    .default(15),
+  tnc: z.string().trim().max(4000).optional().default(""),
+  deliveryContent: z.string().trim().max(20000).optional().default(""),
+  allowedMethodIds: z.array(z.string().uuid()).max(30).optional().default([]),
+  customManualMethods: z
+    .array(customManualMethodInputSchema)
+    .max(10)
+    .optional()
+    .default([]),
 });
 
 /**

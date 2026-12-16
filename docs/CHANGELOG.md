@@ -2,6 +2,11 @@
 
 Historis pengerjaan **Temporary Payment Link Generator** secara berurutan dari Modul 1 hingga Modul 4 dan audit verifikasi akhir.
 
+## [1.5.0] — Catatan Pembeli Opsional & Simpan Pengaturan Default Generator
+
+- Menambahkan kolom `buyer_note` (nullable TEXT) pada `payment_proofs` beserta auto-migrasi `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, kolom **Catatan Pembeli (Opsional)** di bawah `No. WhatsApp / Email Pembeli *` pada checkout pelanggan, dan tampilan catatan di Admin Queue.
+- Menambahkan kolom `generator_defaults` (nullable JSONB) pada `store_settings` beserta endpoint terproteksi `GET/PUT/DELETE /api/admin/generator-defaults` serta tombol **Simpan Pengaturan** & **Reset** pada `GeneratorPanel` agar admin tidak perlu mengisi ulang data berulang setiap kali membuat tautan pembayaran.
+
 ## [1.4.0] — Opsi Durasi Pembayaran Fleksibel & Penghapusan Fitur Extend
 
 - Menambahkan pilihan **Durasi Pembayaran** di Admin Generator (`15 Menit`, `30 Menit`, `1 Jam`, `3 Jam`, `6 Jam`, `12 Jam`, `24 Jam`, atau `Custom` 1–10.080 menit / 7 hari) dengan validasi Zod di `createPaymentLinkSchema` dan perhitungan `expires_at` tetap sepenuhnya berbasis waktu server (`computeExpiryFromNow`).

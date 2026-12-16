@@ -73,6 +73,7 @@ export function CustomerCheckoutClient({
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [senderNote, setSenderNote] = useState("");
+  const [buyerNote, setBuyerNote] = useState("");
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -202,6 +203,9 @@ export function CustomerCheckoutClient({
       const fd = new FormData();
       fd.append("selectedMethodId", selectedMethod.id);
       fd.append("senderNote", trimmedContact);
+      if (buyerNote.trim()) {
+        fd.append("buyerNote", buyerNote.trim());
+      }
       fd.append("proofImage", proofFile);
 
       const res = await fetch(`/api/pay/${data.token}/proof`, {
@@ -219,6 +223,7 @@ export function CustomerCheckoutClient({
 
       setProofFile(null);
       setSenderNote("");
+      setBuyerNote("");
       await pollStatus();
     } catch {
       setUploadError("Koneksi terputus. Silakan coba unggah kembali.");
@@ -873,6 +878,22 @@ export function CustomerCheckoutClient({
                       placeholder="Contoh: 0812-3456-7890 atau nama@email.com"
                       maxLength={200}
                       required
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="buyer-note" className="field-label">
+                      <span>Catatan Pembeli</span>
+                      <span className="field-hint">Opsional</span>
+                    </label>
+                    <textarea
+                      id="buyer-note"
+                      className="textarea"
+                      style={{ minHeight: 72 }}
+                      value={buyerNote}
+                      onChange={(e) => setBuyerNote(e.target.value)}
+                      placeholder="Contoh: Nama pemilik rekening pengirim atau catatan tambahan untuk penjual"
+                      maxLength={500}
                     />
                   </div>
 

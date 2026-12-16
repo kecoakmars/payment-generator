@@ -524,6 +524,22 @@ export function QueuePanel({ refreshSignal }: { refreshSignal: number }) {
                           </div>
                         </div>
                       )}
+                      {latestProof.buyerNote && (
+                        <div className="row-between row-wrap">
+                          <span style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
+                            Catatan Pembeli
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "var(--text-sm)",
+                              whiteSpace: "pre-wrap",
+                              textAlign: "right",
+                            }}
+                          >
+                            {latestProof.buyerNote}
+                          </span>
+                        </div>
+                      )}
                       {latestProof.adminNote && (
                         <div className="row-between">
                           <span style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>

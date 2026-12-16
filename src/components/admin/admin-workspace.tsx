@@ -15,6 +15,7 @@ import { GeneratorPanel } from "./generator-panel";
 import { MethodsPanel } from "./methods-panel";
 import { QueuePanel } from "./queue-panel";
 import { SettingsPanel } from "./settings-panel";
+import type { GeneratorDefaults } from "@/db/schema";
 import type { AdminPaymentMethodDTO, AdminStoreSettingsDTO } from "./types";
 
 type AdminTab = "generator" | "queue" | "methods" | "settings";
@@ -23,10 +24,12 @@ export function AdminWorkspace({
   adminUsername,
   initialSettings,
   initialMethods,
+  initialGeneratorDefaults,
 }: {
   adminUsername: string;
   initialSettings: AdminStoreSettingsDTO;
   initialMethods: AdminPaymentMethodDTO[];
+  initialGeneratorDefaults: GeneratorDefaults | null;
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>("generator");
@@ -34,6 +37,8 @@ export function AdminWorkspace({
     useState<AdminStoreSettingsDTO>(initialSettings);
   const [methods, setMethods] =
     useState<AdminPaymentMethodDTO[]>(initialMethods);
+  const [generatorDefaults, setGeneratorDefaults] =
+    useState<GeneratorDefaults | null>(initialGeneratorDefaults);
   const [queueRefreshSignal, setQueueRefreshSignal] = useState(0);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -139,6 +144,8 @@ export function AdminWorkspace({
         {activeTab === "generator" && (
           <GeneratorPanel
             methods={methods}
+            savedDefaults={generatorDefaults}
+            onDefaultsSaved={setGeneratorDefaults}
             onMethodUpdated={handleMethodUpdated}
             onLinkCreated={() => setQueueRefreshSignal((n) => n + 1)}
           />

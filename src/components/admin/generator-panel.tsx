@@ -9,6 +9,8 @@ import {
   FileUp,
   Link2,
   Plus,
+  RotateCcw,
+  Save,
   Trash2,
   Wrench,
   X,
@@ -27,9 +29,13 @@ import {
   DELIVERY_FILE_ACCEPT_ATTR,
   MAX_DELIVERY_FILE_BYTES,
 } from "@/lib/delivery-validation";
+import type { GeneratorDefaults } from "@/db/schema";
 import type { AdminPaymentMethodDTO } from "./types";
 
 type DeliveryMode = "text" | "file" | "both";
+
+const DEFAULT_TNC_TEXT =
+  "Pembayaran bersifat final setelah konten digital berhasil dibuka. Pastikan nominal transfer sesuai.";
 
 interface ManualMethodDraft {
   draftId: string;
@@ -50,33 +56,85 @@ interface GeneratedLinkResult {
   durationLabel: string;
 }
 
+function getDurationStateFromMinutes(minutes: number | undefined): {
+  preset: string;
+  custom: string;
+} {
+  const safe = minutes && minutes >= 1 ? minutes : 15;
+  const isPreset = PAYMENT_DURATION_PRESETS.some((p) => p.minutes === safe);
+  return isPreset
+    ? { preset: String(safe), custom: "45" }
+    : { preset: "custom", custom: String(safe) };
+}
+
+function mapSavedManualsToDrafts(
+  saved: GeneratorDefaults | null
+): ManualMethodDraft[] {
+  if (!saved?.customManualMethods?.length) return [];
+  return saved.customManualMethods.map((m, idx) => ({
+    draftId: `saved-${idx}-${m.providerName}`,
+    category: m.category,
+    providerName: m.providerName,
+    accountNumber: m.accountNumber,
+    accountName: m.accountName,
+  }));
+}
+
 export function GeneratorPanel({
   methods,
+  savedDefaults,
+  onDefaultsSaved,
   onMethodUpdated,
   onLinkCreated,
 }: {
   methods: AdminPaymentMethodDTO[];
+  savedDefaults: GeneratorDefaults | null;
+  onDefaultsSaved: (defaults: GeneratorDefaults | null) => void;
   onMethodUpdated: (updated: AdminPaymentMethodDTO) => void;
   onLinkCreated: () => void;
 }) {
-  const [productName, setProductName] = useState("");
-  const [productType, setProductType] = useState("Produk Digital");
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("");
-  const [durationPreset, setDurationPreset] = useState<string>("15");
-  const [customDurationMinutes, setCustomDurationMinutes] = useState("45");
+  const initialDur = getDurationStateFromMinutes(
+    savedDefaults?.durationMinutes
+  );
+
+  const [productName, setProductName] = useState(
+    savedDefaults?.productName ?? ""
+  );
+  const [productType, setProductType] = useState(
+    savedDefaults ? savedDefaults.productType : "Produk Digital"
+  );
+  const [description, setDescription] = useState(
+    savedDefaults?.description ?? ""
+  );
+  const [price, setPrice] = useState(
+    savedDefaults?.price ? String(savedDefaults.price) : ""
+  );
+  const [durationPreset, setDurationPreset] = useState<string>(
+    initialDur.preset
+  );
+  const [customDurationMinutes, setCustomDurationMinutes] = useState(
+    initialDur.custom
+  );
   const [tnc, setTnc] = useState(
-    "Pembayaran bersifat final setelah konten digital berhasil dibuka. Pastikan nominal transfer sesuai."
+    savedDefaults ? savedDefaults.tnc : DEFAULT_TNC_TEXT
   );
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>("text");
-  const [deliveryContent, setDeliveryContent] = useState("");
+  const [deliveryContent, setDeliveryContent] = useState(
+    savedDefaults?.deliveryContent ?? ""
+  );
   const [deliveryFile, setDeliveryFile] = useState<File | null>(null);
   const deliveryFileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [selectedIds, setSelectedIds] = useState<string[]>(() =>
-    methods.filter((m) => !m.isMaintenance).map((m) => m.id)
+  const [selectedIds, setSelectedIds] = useState<string[]>(() => {
+    if (savedDefaults) {
+      const existingIds = new Set(methods.map((m) => m.id));
+      return savedDefaults.allowedMethodIds.filter((id) => existingIds.has(id));
+    }
+    return methods.filter((m) => !m.isMaintenance).map((m) => m.id);
+  });
+  const [manualMethods, setManualMethods] = useState<ManualMethodDraft[]>(() =>
+    mapSavedManualsToDrafts(savedDefaults)
   );
-  const [manualMethods, setManualMethods] = useState<ManualMethodDraft[]>([]);
   const [manualCategory, setManualCategory] = useState<"BANK" | "EWALLET">(
     "BANK"
   );
@@ -88,6 +146,9 @@ export function GeneratorPanel({
   const [maintenanceNoteDrafts, setMaintenanceNoteDrafts] = useState<
     Record<string, string>
   >({});
+
+  const [savingDefaults, setSavingDefaults] = useState(false);
+  const [defaultsNotice, setDefaultsNotice] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -209,9 +270,123 @@ export function GeneratorPanel({
     ? formatDurationLabel(resolvedDurationMinutes)
     : "Custom";
 
+  async function handleSaveDefaults() {
+    setError(null);
+    setDefaultsNotice(null);
+
+    if (
+      !Number.isInteger(resolvedDurationMinutes) ||
+      resolvedDurationMinutes < MIN_PAYMENT_DURATION_MINUTES ||
+      resolvedDurationMinutes > MAX_PAYMENT_DURATION_MINUTES
+    ) {
+      setError(
+        `Durasi pembayaran harus antara ${MIN_PAYMENT_DURATION_MINUTES} menit hingga ${MAX_PAYMENT_DURATION_MINUTES} menit (7 hari).`
+      );
+      return;
+    }
+
+    const numericPrice =
+      price.trim() && Number.isInteger(Number(price)) && Number(price) > 0
+        ? Number(price)
+        : null;
+
+    setSavingDefaults(true);
+    try {
+      const payload: GeneratorDefaults = {
+        productName: productName.trim(),
+        productType: productType.trim(),
+        description: description.trim(),
+        price: numericPrice,
+        durationMinutes: resolvedDurationMinutes,
+        tnc: tnc.trim(),
+        deliveryContent: deliveryContent.trim(),
+        allowedMethodIds: selectedIds,
+        customManualMethods: manualMethods.map(
+          ({ category, providerName, accountNumber, accountName }) => ({
+            category,
+            providerName,
+            accountNumber,
+            accountName,
+          })
+        ),
+      };
+
+      const res = await fetch("/api/admin/generator-defaults", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = (await res.json().catch(() => ({}))) as {
+        defaults?: GeneratorDefaults | null;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        setError(data.error || "Gagal menyimpan pengaturan default.");
+        return;
+      }
+
+      onDefaultsSaved(data.defaults ?? payload);
+      setDefaultsNotice(
+        "Pengaturan default tersimpan. Form akan terisi otomatis saat membuka halaman ini maupun setelah membuat tautan."
+      );
+    } catch {
+      setError("Koneksi terputus saat menyimpan pengaturan.");
+    } finally {
+      setSavingDefaults(false);
+    }
+  }
+
+  async function handleResetDefaults() {
+    if (
+      !window.confirm(
+        "Hapus pengaturan default generator yang tersimpan dan kosongkan form?"
+      )
+    ) {
+      return;
+    }
+
+    setError(null);
+    setDefaultsNotice(null);
+    setSavingDefaults(true);
+    try {
+      const res = await fetch("/api/admin/generator-defaults", {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(data.error || "Gagal menghapus pengaturan default.");
+        return;
+      }
+
+      onDefaultsSaved(null);
+      setProductName("");
+      setProductType("Produk Digital");
+      setDescription("");
+      setPrice("");
+      setDurationPreset("15");
+      setCustomDurationMinutes("45");
+      setTnc(DEFAULT_TNC_TEXT);
+      setDeliveryContent("");
+      setDeliveryFile(null);
+      if (deliveryFileInputRef.current) {
+        deliveryFileInputRef.current.value = "";
+      }
+      setSelectedIds(methods.filter((m) => !m.isMaintenance).map((m) => m.id));
+      setManualMethods([]);
+      setDefaultsNotice("Pengaturan default telah direset.");
+    } catch {
+      setError("Koneksi terputus saat mereset pengaturan.");
+    } finally {
+      setSavingDefaults(false);
+    }
+  }
+
   async function handleGenerateLink(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    setDefaultsNotice(null);
     setGenerated(null);
 
     if (!Number.isInteger(Number(price)) || Number(price) <= 0) {
@@ -311,15 +486,27 @@ export function GeneratorPanel({
         durationLabel: formatDurationLabel(resolvedDurationMinutes),
       });
 
-      setProductName("");
-      setDescription("");
-      setPrice("");
-      setDeliveryContent("");
+      // Preserve saved defaults so admin does not have to re-enter recurring fields
+      if (savedDefaults) {
+        setProductName(savedDefaults.productName);
+        setProductType(savedDefaults.productType);
+        setDescription(savedDefaults.description);
+        setPrice(savedDefaults.price ? String(savedDefaults.price) : "");
+        setTnc(savedDefaults.tnc);
+        setDeliveryContent(savedDefaults.deliveryContent);
+        setManualMethods(mapSavedManualsToDrafts(savedDefaults));
+      } else {
+        setProductName("");
+        setDescription("");
+        setPrice("");
+        setDeliveryContent("");
+        setManualMethods([]);
+      }
+
       setDeliveryFile(null);
       if (deliveryFileInputRef.current) {
         deliveryFileInputRef.current.value = "";
       }
-      setManualMethods([]);
       onLinkCreated();
     } catch {
       setError("Koneksi terputus saat membuat tautan.");
@@ -393,15 +580,47 @@ export function GeneratorPanel({
         </div>
       )}
 
+      {defaultsNotice && (
+        <div className="callout callout--success" aria-live="polite">
+          <CheckCircle2 size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>{defaultsNotice}</span>
+        </div>
+      )}
+
       <form onSubmit={handleGenerateLink} className="admin-generator-grid">
         {/* Left: Product & Hidden Delivery Content */}
         <section className="surface">
-          <div className="surface-header">
+          <div className="surface-header" style={{ flexWrap: "wrap" }}>
             <div>
               <h2 className="surface-title">Detail Order &amp; Konten Pengiriman</h2>
               <p className="surface-subtitle">
-                Hanya Harga (IDR) yang wajib diisi — kolom lain bersifat opsional.
+                Hanya Harga (IDR) yang wajib diisi — simpan pengaturan agar tidak perlu mengisi ulang.
               </p>
+            </div>
+            <div className="row-wrap">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => void handleSaveDefaults()}
+                disabled={savingDefaults}
+              >
+                <Save size={13} />
+                <span>
+                  {savingDefaults ? "Menyimpan..." : "Simpan Pengaturan"}
+                </span>
+              </button>
+              {savedDefaults && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => void handleResetDefaults()}
+                  disabled={savingDefaults}
+                  title="Hapus pengaturan default tersimpan"
+                >
+                  <RotateCcw size={13} />
+                  <span>Reset</span>
+                </button>
+              )}
             </div>
           </div>
 

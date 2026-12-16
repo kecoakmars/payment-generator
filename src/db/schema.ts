@@ -69,6 +69,23 @@ export interface DeliveryFileMetadata {
   size: number;
 }
 
+export interface GeneratorDefaults {
+  productName: string;
+  productType: string;
+  description: string;
+  price: number | null;
+  durationMinutes: number;
+  tnc: string;
+  deliveryContent: string;
+  allowedMethodIds: string[];
+  customManualMethods: Array<{
+    category: "BANK" | "EWALLET";
+    providerName: string;
+    accountNumber: string;
+    accountName: string;
+  }>;
+}
+
 export const paymentMethods = pgTable("payment_methods", {
   id: uuid("id").defaultRandom().primaryKey(),
   category: paymentMethodCategoryEnum("category").notNull(),
@@ -134,6 +151,7 @@ export const paymentProofs = pgTable(
       .notNull(),
     storagePath: text("storage_path").notNull(),
     senderNote: text("sender_note"),
+    buyerNote: text("buyer_note"),
     adminNote: text("admin_note"),
     uploadedAt: timestamp("uploaded_at", { withTimezone: true })
       .notNull()
@@ -155,6 +173,7 @@ export const storeSettings = pgTable("store_settings", {
   supportContact: varchar("support_contact", { length: 240 }),
   themeId: themeIdEnum("theme_id").notNull().default("swiss"),
   themeMode: themeModeEnum("theme_mode").notNull().default("LIGHT"),
+  generatorDefaults: jsonb("generator_defaults").$type<GeneratorDefaults | null>(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

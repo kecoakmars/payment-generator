@@ -68,6 +68,9 @@ export async function POST(
   const parsedFields = proofUploadFieldsSchema.safeParse({
     selectedMethodId: String(formData.get("selectedMethodId") ?? ""),
     senderNote: String(formData.get("senderNote") ?? ""),
+    buyerNote: formData.get("buyerNote")
+      ? String(formData.get("buyerNote"))
+      : "",
   });
 
   if (!parsedFields.success) {
@@ -290,7 +293,8 @@ export async function POST(
           paymentLinkId: link.id,
           selectedMethodSnapshot: methodSnapshot,
           storagePath,
-          senderNote: parsedFields.data.senderNote?.trim() || null,
+          senderNote: parsedFields.data.senderNote.trim(),
+          buyerNote: parsedFields.data.buyerNote?.trim() || null,
           uploadedAt: txTime,
         })
         .returning({
